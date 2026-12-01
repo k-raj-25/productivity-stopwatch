@@ -1,0 +1,49 @@
+<Window x:Class="ProductivityStopwatch.HistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Stopwatch history"
+        Width="460" Height="520" MinWidth="380" MinHeight="300"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}"
+        FontFamily="{StaticResource UiFont}">
+  <Grid Margin="24,20,24,20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <DockPanel Grid.Row="0" LastChildFill="True">
+      <Button DockPanel.Dock="Right" x:Name="ClearBtn" Content="Clear all" Style="{StaticResource PillButton}"
+              Height="32" MinWidth="0" FontSize="12" Click="OnClear"/>
+      <TextBlock Text="History" FontSize="18" FontWeight="SemiBold"
+                 Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+    </DockPanel>
+
+    <!-- Summary tiles -->
+    <UniformGrid Grid.Row="1" Columns="3" Margin="0,16,0,16">
+      <Border CornerRadius="10" Background="{DynamicResource SurfaceBrush}" Padding="12,10" Margin="0,0,6,0">
+        <StackPanel>
+          <TextBlock Text="Today" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+          <TextBlock x:Name="TodayTotal" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+        </StackPanel>
+      </Border>
+      <Border CornerRadius="10" Background="{DynamicResource SurfaceBrush}" Padding="12,10" Margin="3,0">
+        <StackPanel>
+          <TextBlock Text="Last 7 days" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+          <TextBlock x:Name="WeekTotal" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+        </StackPanel>
+      </Border>
+      <Border CornerRadius="10" Background="{DynamicResource SurfaceBrush}" Padding="12,10" Margin="6,0,0,0">
+        <StackPanel>
+          <TextBlock Text="Sessions" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+          <TextBlock x:Name="SessionCount" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+        </StackPanel>
+      </Border>
+    </UniformGrid>
+
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+      <StackPanel x:Name="ListPanel"/>
+    </ScrollViewer>
+  </Grid>
+</Window>

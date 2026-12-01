@@ -1,0 +1,117 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace ProductivityStopwatch;
+
+public partial class HistoryWindow : Window
+{
+    private readonly History _history;
+
+    public HistoryWindow(History history)
+    {
+        _history = history;
+        InitializeComponent();
+        _history.Changed += Render;
+        Closed += (_, _) => _history.Changed -= Render;
+        Render();
+    }
+
+    private void Render()
+    {
+        var all = _history.Sessions;
+        var today = DateTime.Today;
+        TodayTotal.Text = History.FormatDuration(Sum(all.Where(s => s.Start.Date == today)));
+        WeekTotal.Text = History.FormatDuration(Sum(all.Where(s => s.Start.Date > today.AddDays(-7))));
+        SessionCount.Text = all.Count.ToString(CultureInfo.CurrentCulture);
+        ClearBtn.IsEnabled = all.Count > 0;
+
+        ListPanel.Children.Clear();
+        if (all.Count == 0)
+        {
+            ListPanel.Children.Add(Text("No sessions yet. Stop or reset the stopwatch and the session will be saved here.",
+                                        13, "SubTextBrush", wrap: true));
+            return;
+        }
+
+        foreach (var day in all.OrderByDescending(s => s.Start).GroupBy(s => s.Start.Date))
+        {
+            var header = new DockPanel { Margin = new Thickness(2, 12, 2, 6) };
+            var total = Text(History.FormatDuration(Sum(day)), 12, "SubTextBrush");
+            DockPanel.SetDock(total, Dock.Right);
+            header.Children.Add(total);
+            header.Children.Add(Text(DayLabel(day.Key), 12, "SubTextBrush", bold: true));
+            ListPanel.Children.Add(header);
+
+            foreach (var s in day) ListPanel.Children.Add(Row(s));
+        }
+    }
+
+    private UIElement Row(SessionRecord s)
+    {
+        var del = new Button
+        {
+            Content = "", // Cancel (x)
+            Style = (Style)FindResource("IconButton"),
+            ToolTip = "Delete this session",
+            Margin = new Thickness(6, 0, 0, 0),
+            FontSize = 10,
+        };
+        del.SetResourceReference(ForegroundProperty, "SubTextBrush");
+        del.Click += (_, _) => _history.Remove(s);
+        DockPanel.SetDock(del, Dock.Right);
+
+        var dur = Text(History.FormatDuration(s.Duration), 15, "TextBrush", bold: true);
+        dur.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(dur, Dock.Right);
+
+        var left = new StackPanel();
+        var title = Text(s.Task ?? "Untitled session", 14, s.Task is null ? "SubTextBrush" : "TextBrush");
+        title.TextTrimming = TextTrimming.CharacterEllipsis;
+        left.Children.Add(title);
+        left.Children.Add(Text($"{s.Start:t} – {s.End:t}", 12, "SubTextBrush"));
+
+        var dock = new DockPanel();
+        dock.Children.Add(del);
+        dock.Children.Add(dur);
+        dock.Children.Add(left);
+
+        var card = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(14, 10, 8, 10),
+            Margin = new Thickness(0, 0, 0, 6),
+            Child = dock,
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        return card;
+    }
+
+    private void OnClear(object sender, RoutedEventArgs e)
+    {
+        var ok = MessageBox.Show(this, "Delete all saved sessions? This can't be undone.", "Clear history",
+                                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (ok == MessageBoxResult.Yes) _history.Clear();
+    }
+
+    private static TimeSpan Sum(IEnumerable<SessionRecord> s) => TimeSpan.FromSeconds(s.Sum(x => x.Seconds));
+
+    private static string DayLabel(DateTime d) =>
+        d == DateTime.Today ? "Today"
+        : d == DateTime.Today.AddDays(-1) ? "Yesterday"
+        : d.ToString("ddd, d MMM yyyy", CultureInfo.CurrentCulture);
+
+    private static TextBlock Text(string text, double size, string brushKey, bool bold = false, bool wrap = false)
+    {
+        var t = new TextBlock
+        {
+            Text = text,
+            FontSize = size,
+            FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+            TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+        };
+        t.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
+        return t;
+    }
+}

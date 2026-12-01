@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ProductivityStopwatch</AssemblyName>
+    <RootNamespace>ProductivityStopwatch</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>1.0.2</Version>
+    <Product>Productivity Stopwatch</Product>
+    <AssemblyTitle>Productivity Stopwatch</AssemblyTitle>
+    <Company>Kamal Rajput</Company>
+    <Copyright>Copyright 2026 Kamal Rajput</Copyright>
+  </PropertyGroup>
+</Project>

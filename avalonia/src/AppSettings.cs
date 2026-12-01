@@ -1,0 +1,40 @@
+using System.Text.Json;
+
+namespace ProductivityStopwatch;
+
+/// <summary>
+/// Same file format as the WPF version. Positions are stored in device-independent units
+/// (pixels / display scale), so a shared settings.json means the same thing to both apps.
+/// </summary>
+public sealed class AppSettings
+{
+    public string Theme { get; set; } = Themes.Default;
+    public string? TaskTitle { get; set; }
+    public double? CardLeft { get; set; }
+    public double? CardTop { get; set; }
+    public double? MainLeft { get; set; }
+    public double? MainTop { get; set; }
+
+    private static string FilePath => Path.Combine(Paths.DataDir, "settings.json");
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
+        }
+        catch { /* corrupt or unreadable settings: fall back to defaults */ }
+        return new AppSettings();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { /* never crash the timer over a settings write */ }
+    }
+}

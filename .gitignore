@@ -1,0 +1,35 @@
+# Build output
+bin/
+obj/
+build/
+publish/
+dist/
+app/
+out/
+
+# Installers, binaries and archives
+*.exe
+*.msi
+*.dmg
+*.pkg
+*.zip
+*.pdb
+
+# IDE and OS files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Local app data from test runs (never commit)
+settings.json
+history.json
+test-data/
+.env
+.env.*
+
+# Old local history of the Avalonia port, kept on this PC only
+avalonia/.git-port-history/
