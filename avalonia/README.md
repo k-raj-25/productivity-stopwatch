@@ -2,7 +2,7 @@
 
 The same stopwatch as the WPF app in the parent folder, rebuilt with [Avalonia](https://avaloniaui.net/) so one C# / .NET 8 codebase runs on Windows and macOS. The WPF app and its Windows installer are untouched.
 
-Features: Start / Pause / Stop / Reset, `Space` / `S` / `R` shortcuts, six themes (Midnight, Daylight, Forest, Sunset, Ocean, Paper), optional task title, session history, remembered theme / task / window and card positions, and the always-on-top floating mini card when you minimize.
+Features: Start / Pause / Stop / Reset, `Space` / `S` / `R` shortcuts, six themes (Midnight, Daylight, Forest, Sunset, Ocean, Paper), optional task title, session history, remembered theme / task / window and card positions, and the always-on-top floating mini card when you minimize or switch to another app.
 
 ## Folder layout
 | Path | What |

@@ -14,7 +14,7 @@ A small Windows stopwatch (C# / WPF on .NET 8).
 - **Task title (optional):** type what you're working on in the box above the timer. It shows at the top of the floating card and is saved with the session.
 - **History:** every session is saved when you press Stop, Reset a running/paused timer, or close the app (sessions under 1 second are ignored). Click **History** to see today's and the last 7 days' totals, sessions grouped by day, delete single entries, or clear all.
 - **Themes:** click a colour dot in the top-right (Midnight, Daylight, Forest, Sunset, Ocean, Paper).
-- **Floating card:** minimize the window and a small always-on-top card appears. Drag it anywhere; it stays there over other apps. Its buttons pause/resume and reopen the full window. Double-click it to reopen too, or right-click for Stop, Reset and Exit.
+- **Floating card:** minimize the window, or click into another app, and a small always-on-top card appears (it hides again when you come back to the full window). Drag it anywhere; it stays there over other apps. Its buttons pause/resume and reopen the full window. Double-click it to reopen too, or right-click for Stop, Reset and Exit.
 
 The theme, task title and card position are saved in `%APPDATA%\ProductivityStopwatch\settings.json`; the history is in `history.json` in the same folder. Set `PRODUCTIVITY_STOPWATCH_DATA` to another folder to keep test data separate.
 
