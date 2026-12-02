@@ -44,6 +44,7 @@ jobs:
   mac:
     needs: version
     runs-on: macos-latest
+    timeout-minutes: 30
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -66,7 +67,7 @@ jobs:
           path: out/*.dmg
 
   windows:
-    needs: [version, mac]
+    needs: version
     runs-on: windows-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -103,12 +104,6 @@ jobs:
             ProductivityStopwatch-Setup.exe
             Releases/*
 
-      - uses: actions/download-artifact@v4
-        if: needs.version.outputs.release == 'true'
-        with:
-          name: mac
-          path: mac
-
       - name: Publish the GitHub release
         if: needs.version.outputs.release == 'true'
         run: |
@@ -116,6 +111,23 @@ jobs:
           # Uploads the Velopack files the app reads for updates, as a draft release.
           vpk upload github --repoUrl "$REPO_URL" --token "$GH_TOKEN" -o Releases \
             --tag "$TAG" --releaseName "Productivity Stopwatch $VERSION" --targetCommitish "$GITHUB_SHA" --merge
-          # Add the files the website links to, then make it the latest release.
-          gh release upload "$TAG" ProductivityStopwatch-Setup.exe mac/ProductivityStopwatch.dmg mac/ProductivityStopwatch-Intel.dmg --clobber
+          # Add the installer name the website links to, then make it the latest release.
+          gh release upload "$TAG" ProductivityStopwatch-Setup.exe --clobber
           gh release edit "$TAG" --draft=false --latest
+
+  # Mac files are added to the release after Windows publishes it, so a long wait for a
+  # GitHub Mac machine never holds up the Windows update.
+  mac-upload:
+    needs: [version, mac, windows]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: v${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
+          path: mac
+      - name: Attach the .dmg files to the release
+        run: gh release upload "$TAG" mac/ProductivityStopwatch.dmg mac/ProductivityStopwatch-Intel.dmg --clobber --repo "$GITHUB_REPOSITORY"
