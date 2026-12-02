@@ -2,6 +2,8 @@
 
 A small Windows stopwatch (C# / WPF on .NET 8).
 
+**Website and downloads:** https://idyllic-cannoli-3deff1.netlify.app/
+
 ## Open it
 - Double-click **Productivity Stopwatch** on the Desktop or in the Start menu, or
 - run `app\ProductivityStopwatch.exe`.
