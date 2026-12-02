@@ -1,6 +1,8 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -15,6 +17,8 @@ public partial class MainWindow : Window
     private readonly MiniCard _card;
     private readonly History _history = History.Load();
     private HistoryWindow? _historyWindow;
+    private readonly DispatcherTimer _focusCheck;
+    private bool _closing;
 
     public MainWindow(AppSettings settings)
     {
@@ -40,7 +44,13 @@ public partial class MainWindow : Window
 
         SourceInitialized += (_, _) => Themes.ApplyTitleBar(this);
         StateChanged += OnWindowStateChanged;
-        Closing += (_, _) => SaveBeforeExit();
+        // Switching to another app: show the floating card. Coming back: hide it.
+        // The short delay lets focus settle, so moving to the History window doesn't flash the card.
+        _focusCheck = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
+        _focusCheck.Tick += (_, _) => OnFocusSettled();
+        Activated += (_, _) => OnAppWindowActivated();
+        Deactivated += (_, _) => { _focusCheck.Stop(); _focusCheck.Start(); };
+        Closing += (_, _) => { _closing = true; _focusCheck.Stop(); SaveBeforeExit(); };
         Closed += (_, _) => { _settings.Save(); _card.Close(); };
 
         RefreshState();
@@ -164,6 +174,8 @@ public partial class MainWindow : Window
             _historyWindow = new HistoryWindow(_history) { Owner = this };
             _historyWindow.SourceInitialized += (_, _) => Themes.ApplyTitleBar(_historyWindow);
             _historyWindow.Closed += (_, _) => _historyWindow = null;
+            _historyWindow.Activated += (_, _) => OnAppWindowActivated();
+            _historyWindow.Deactivated += (_, _) => { _focusCheck.Stop(); _focusCheck.Start(); };
             _historyWindow.Show();
         }
         else _historyWindow.Activate();
@@ -175,6 +187,32 @@ public partial class MainWindow : Window
         if (WindowState == WindowState.Minimized) _card.ShowCard();
         else _card.Hide();
     }
+
+    // ---------- Another app in front <-> floating card ----------
+    private void OnAppWindowActivated()
+    {
+        _focusCheck.Stop();
+        if (WindowState != WindowState.Minimized) _card.Hide();
+    }
+
+    private void OnFocusSettled()
+    {
+        _focusCheck.Stop();
+        if (_closing || !IsVisible || WindowState == WindowState.Minimized) return;
+        if (ForegroundIsOurs()) return;   // still in one of our own windows (History, a message box)
+        _card.ShowCard();   // the card is ShowActivated=False, so the other app keeps focus
+    }
+
+    private bool ForegroundIsOurs()
+    {
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero) return false;
+        GetWindowThreadProcessId(fg, out uint pid);
+        return pid == (uint)Environment.ProcessId && fg != new WindowInteropHelper(_card).Handle;
+    }
+
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
     private void RestoreFromCard()
     {

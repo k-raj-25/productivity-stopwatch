@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -17,6 +18,7 @@ public partial class MainWindow : Window
     private readonly History _history = History.Load();
     private HistoryWindow? _historyWindow;
     private bool _savedBeforeExit;
+    private readonly DispatcherTimer _focusCheck;
 
     // Parameterless constructor for the XAML previewer only.
     public MainWindow() : this(new AppSettings()) { }
@@ -55,8 +57,14 @@ public partial class MainWindow : Window
         _tick.Start();
 
         Opened += (_, _) => Root.Focus();
+        // Switching to another app: show the floating card. Coming back: hide it.
+        // The short delay lets focus settle, so moving between our own windows
+        // (History, a confirm dialog) doesn't flash the card.
+        _focusCheck = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, (_, _) => OnFocusSettled());
+        Activated += (_, _) => OnAppWindowActivated();
+        Deactivated += (_, _) => { _focusCheck.Stop(); _focusCheck.Start(); };
         PositionChanged += (_, _) => RememberPosition();
-        Closing += (_, _) => SaveBeforeExit();
+        Closing += (_, _) => { _focusCheck.Stop(); SaveBeforeExit(); };
         Closed += (_, _) => { _settings.Save(); _card.Close(); _historyWindow?.Close(); };
 
         RefreshState();
@@ -187,6 +195,8 @@ public partial class MainWindow : Window
         {
             _historyWindow = new HistoryWindow(_history);
             _historyWindow.Closed += (_, _) => _historyWindow = null;
+            _historyWindow.Activated += (_, _) => OnAppWindowActivated();
+            _historyWindow.Deactivated += (_, _) => { _focusCheck.Stop(); _focusCheck.Start(); };
             _historyWindow.Show(this);
         }
         else _historyWindow.Activate();
@@ -201,6 +211,28 @@ public partial class MainWindow : Window
             if (WindowState == WindowState.Minimized) ShowCardOnly();
             else _card.HideCard();
         }
+    }
+
+    // ---------- Another app in front <-> floating card ----------
+    private void OnAppWindowActivated()
+    {
+        _focusCheck.Stop();
+        if (WindowState != WindowState.Minimized) _card.HideCard();
+    }
+
+    private void OnFocusSettled()
+    {
+        _focusCheck.Stop();
+        if (_savedBeforeExit || !IsVisible || WindowState == WindowState.Minimized) return;
+        if (AnyOwnWindowActive()) return;
+        _card.ShowCard();   // the card is ShowActivated=False, so the other app keeps focus
+    }
+
+    private bool AnyOwnWindowActive()
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            return desktop.Windows.Any(w => w != _card && w.IsActive);
+        return IsActive || _historyWindow?.IsActive == true;
     }
 
     private void ShowCardOnly()
