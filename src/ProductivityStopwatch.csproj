@@ -14,5 +14,11 @@
     <AssemblyTitle>Productivity Stopwatch</AssemblyTitle>
     <Company>Kamal Rajput</Company>
     <Copyright>Copyright 2026 Kamal Rajput</Copyright>
+    <!-- Our own Main (Program.cs) runs Velopack before WPF starts. -->
+    <StartupObject>ProductivityStopwatch.Program</StartupObject>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
 </Project>

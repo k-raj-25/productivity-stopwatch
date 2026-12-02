@@ -14,5 +14,6 @@ public partial class App : Application
         main.Show();
         // Windows sign-out / shutdown: save the running session before we're killed.
         SessionEnding += (_, _) => main.SaveBeforeExit();
+        Updater.StartInBackground();
     }
 }
