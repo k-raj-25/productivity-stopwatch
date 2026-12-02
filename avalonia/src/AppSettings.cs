@@ -14,6 +14,8 @@ public sealed class AppSettings
     public double? CardTop { get; set; }
     public double? MainLeft { get; set; }
     public double? MainTop { get; set; }
+    /// <summary>Mac only: when the "new version available" message was last shown (UTC).</summary>
+    public DateTime? LastUpdatePrompt { get; set; }
 
     private static string FilePath => Path.Combine(Paths.DataDir, "settings.json");
 
