@@ -26,6 +26,7 @@ public partial class App : Application
             desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;
             // macOS Cmd+Q / Quit menu and Windows sign-out: save the running session first.
             desktop.ShutdownRequested += (_, _) => main.SaveBeforeExit();
+            main.Opened += (_, _) => UpdateNotice.CheckLater(main, settings);
         }
         base.OnFrameworkInitializationCompleted();
     }

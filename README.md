@@ -18,12 +18,31 @@ A small Windows stopwatch (C# / WPF on .NET 8).
 
 The theme, task title and card position are saved in `%APPDATA%\ProductivityStopwatch\settings.json`; the history is in `history.json` in the same folder. Set `PRODUCTIVITY_STOPWATCH_DATA` to another folder to keep test data separate.
 
-## Share it (installer)
-`dist\ProductivityStopwatch-Setup-1.0.2.exe` is a standalone installer for 64-bit Windows 10/11. It needs no .NET and no admin rights, installs per user, adds Start menu (and optional Desktop / start-at-sign-in) shortcuts, and appears in Settings > Apps for uninstalling. The installer isn't code-signed, so Windows SmartScreen may show "Windows protected your PC": click **More info > Run anyway**.
+## Release a new version
+Releases are built and published by GitHub Actions (`.github/workflows/release.yml`).
 
-Rebuild the installer (needs Inno Setup 6: `winget install JRSoftware.InnoSetup`); bump the version in `src\ProductivityStopwatch.csproj` and `installer\ProductivityStopwatch.iss` first:
+1. Merge your changes into `main`.
+2. Tag the version and push the tag:
+   ```powershell
+   git checkout main; git pull
+   git tag v1.1.0
+   git push origin v1.1.0
+   ```
+3. Wait about 10 minutes, then check the **Actions** tab. When the "Release" run is green, the new version is on the **Releases** page.
+
+That release has `ProductivityStopwatch-Setup.exe` (Windows), `ProductivityStopwatch.dmg` (Apple Silicon Macs) and `ProductivityStopwatch-Intel.dmg` (Intel Macs). The website's download buttons always point at the newest release, so nothing on the site needs changing.
+
+**Windows updates itself.** Each time the app opens it checks the newest GitHub release, downloads it in the background, and installs it quietly after the app is closed. The next launch is the new version. On Mac, the app shows "Update available" with a button to the download page (at most once every 3 days); Mac users drag the new version into Applications.
+
+Use a higher version number each time (`v1.1.0`, `v1.1.1`, `v1.2.0` ...). The tag sets the version, so there's no version number to edit in the code.
+
+**Moving from v1.0.2 and earlier:** those were installed with the old Inno Setup installer, which can't update itself. People on those versions download the new installer from the website once. When the new version first starts, it removes the old copy (history and settings in `%APPDATA%\ProductivityStopwatch` are kept).
+
+The installer isn't code-signed, so Windows SmartScreen may show "Windows protected your PC": click **More info > Run anyway**. Updates after that don't show this.
+
+To build the installer on your own PC instead (needs the .NET 8 SDK):
 ```powershell
-powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
+powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -Version 1.1.0
 ```
 
 ## Rebuild after changing code

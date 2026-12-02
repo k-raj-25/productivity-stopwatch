@@ -33,3 +33,6 @@ test-data/
 
 # Old local history of the Avalonia port, kept on this PC only
 avalonia/.git-port-history/
+
+# Velopack release output
+Releases/

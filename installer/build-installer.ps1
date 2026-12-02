@@ -1,19 +1,18 @@
-# Builds a self-contained ProductivityStopwatch.exe (no .NET install needed on the target PC)
-# and wraps it in dist\ProductivityStopwatch-Setup-<version>.exe using Inno Setup.
+# Builds the Windows installer locally with Velopack, the same way the GitHub release workflow does.
+# Usage:  powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -Version 1.1.0
+# The result is in Releases\ (ProductivityStopwatch-win-Setup.exe plus the update files).
+# To publish a real release, push a version tag instead (see README "Release a new version").
+param([Parameter(Mandatory = $true)][string]$Version)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+Set-Location $root
 
-dotnet publish "$root\src" -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-  -p:EnableCompressionInSingleFile=true -p:DebugType=none `
-  -o "$root\dist\publish"
+dotnet publish src -c Release -r win-x64 --self-contained true -p:Version=$Version -p:DebugType=none -o dist\publish
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
-$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
-          "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-          "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $iscc) { throw "Inno Setup 6 not found. Install it with: winget install JRSoftware.InnoSetup" }
-
-& $iscc "$PSScriptRoot\ProductivityStopwatch.iss"
-if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
-Get-ChildItem "$root\dist\*.exe"
+if (-not (Get-Command vpk -ErrorAction SilentlyContinue)) { dotnet tool install -g vpk --version 1.2.161 }
+vpk pack --packId ProductivityStopwatch --packVersion $Version --packDir dist\publish `
+  --mainExe ProductivityStopwatch.exe --packTitle "Productivity Stopwatch" `
+  --packAuthors "Kamal Rajput" --icon src\Assets\app.ico -o Releases
+if ($LASTEXITCODE -ne 0) { throw "vpk pack failed" }
+Get-ChildItem Releases\*.exe

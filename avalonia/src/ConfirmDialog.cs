@@ -8,7 +8,7 @@ namespace ProductivityStopwatch;
 /// <summary>A small themed Yes/No dialog (Avalonia has no built-in MessageBox).</summary>
 public static class ConfirmDialog
 {
-    public static Task<bool> Ask(Window owner, string title, string message, string yesText)
+    public static Task<bool> Ask(Window owner, string title, string message, string yesText, string noText = "Cancel", bool yesIsDestructive = true)
     {
         var dlg = new Window
         {
@@ -25,8 +25,8 @@ public static class ConfirmDialog
         var text = new TextBlock { Text = message, FontSize = 14, TextWrapping = TextWrapping.Wrap };
         text.SetRes(TextBlock.ForegroundProperty, "TextBrush");
 
-        var no = new Button { Content = "Cancel", Classes = { "pill" }, Height = 34, Margin = new Thickness(0, 0, 8, 0) };
-        var yes = new Button { Content = yesText, Classes = { "pill", "stop" }, Height = 34 };
+        var no = new Button { Content = noText, Classes = { "pill" }, Height = 34, Margin = new Thickness(0, 0, 8, 0) };
+        var yes = new Button { Content = yesText, Classes = { "pill", yesIsDestructive ? "stop" : "accent" }, Height = 34 };
         no.Click += (_, _) => dlg.Close(false);
         yes.Click += (_, _) => dlg.Close(true);
 

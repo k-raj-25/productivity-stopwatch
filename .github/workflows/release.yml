@@ -1,0 +1,121 @@
+# Builds Productivity Stopwatch and publishes it to GitHub Releases.
+#
+#   Release a new version:  git tag v1.1.0 && git push origin v1.1.0
+#
+# Windows: packaged with Velopack, so installed copies update themselves from the latest release.
+# Mac:     .dmg files only (no auto-update on Mac yet).
+# The website's download buttons point at releases/latest/download/<name>, so the file names
+# ProductivityStopwatch-Setup.exe and ProductivityStopwatch.dmg must not change.
+#
+# Pull requests run the same build without publishing anything, as a check.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  VPK_VERSION: 1.2.161   # keep in step with the Velopack package in src/ProductivityStopwatch.csproj
+  REPO_URL: https://github.com/${{ github.repository }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.1-ci.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  mac:
+    needs: version
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build the .dmg files
+        working-directory: avalonia
+        run: |
+          perl -pi -e "s|<Version>.*</Version>|<Version>$VERSION</Version>|" src/ProductivityStopwatch.csproj
+          chmod +x mac/build-mac.sh
+          ./mac/build-mac.sh
+          mkdir -p ../out
+          cp "dist/ProductivityStopwatch-$VERSION-mac-arm64.dmg" ../out/ProductivityStopwatch.dmg
+          cp "dist/ProductivityStopwatch-$VERSION-mac-x64.dmg"   ../out/ProductivityStopwatch-Intel.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: out/*.dmg
+
+  windows:
+    needs: [version, mac]
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish the app
+        run: dotnet publish src -c Release -r win-x64 --self-contained true -p:Version="$VERSION" -p:DebugType=none -o publish
+
+      - name: Package with Velopack
+        run: |
+          dotnet tool install -g vpk --version "$VPK_VERSION"
+          # Fetch the previous release so Velopack can make a small delta update from it.
+          vpk download github --repoUrl "$REPO_URL" --token "$GH_TOKEN" -o Releases || echo "No earlier Velopack release yet"
+          vpk pack --packId ProductivityStopwatch --packVersion "$VERSION" --packDir publish \
+            --mainExe ProductivityStopwatch.exe --packTitle "Productivity Stopwatch" \
+            --packAuthors "Kamal Rajput" --icon src/Assets/app.ico -o Releases
+          ls -la Releases
+
+      - name: Name the installer for the website
+        run: cp Releases/*-Setup.exe ProductivityStopwatch-Setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            ProductivityStopwatch-Setup.exe
+            Releases/*
+
+      - uses: actions/download-artifact@v4
+        if: needs.version.outputs.release == 'true'
+        with:
+          name: mac
+          path: mac
+
+      - name: Publish the GitHub release
+        if: needs.version.outputs.release == 'true'
+        run: |
+          TAG="v$VERSION"
+          # Uploads the Velopack files the app reads for updates, as a draft release.
+          vpk upload github --repoUrl "$REPO_URL" --token "$GH_TOKEN" -o Releases \
+            --tag "$TAG" --releaseName "Productivity Stopwatch $VERSION" --targetCommitish "$GITHUB_SHA" --merge
+          # Add the files the website links to, then make it the latest release.
+          gh release upload "$TAG" ProductivityStopwatch-Setup.exe mac/ProductivityStopwatch.dmg mac/ProductivityStopwatch-Intel.dmg --clobber
+          gh release edit "$TAG" --draft=false --latest

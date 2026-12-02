@@ -18,15 +18,15 @@
 <script>
 /* =====================================================================
    DOWNLOAD LINKS: the only place to edit.
-   Paste the Google Drive share link for each file between the quotes.
-   A normal share link (https://drive.google.com/file/d/FILE_ID/view?...)
-   is fine; the page turns it into a direct download link for you.
-   Until a link is pasted, that button just scrolls to the download section.
-   Make sure each file is shared as "Anyone with the link".
+   These point at the newest GitHub Release of k-raj-25/productivity-stopwatch.
+   Each new release must attach the installers with these exact file names:
+   ProductivityStopwatch-Setup.exe, ProductivityStopwatch.dmg and ProductivityStopwatch-Intel.dmg.
+   The release workflow (.github/workflows/release.yml) attaches them automatically.
+   (A Google Drive share link also works here; it is turned into a direct link.)
    ===================================================================== */
 window.DOWNLOADS = {
-  windows: "https://drive.google.com/file/d/1l0Y9ysT5y8eijtUL9lA4pZ50A3bFSQgy/view?usp=sharing",
-  mac:     "https://drive.google.com/file/d/1l0Y9ysT5y8eijtUL9lA4pZ50A3bFSQgy/view?usp=sharing"
+  windows: "https://github.com/k-raj-25/productivity-stopwatch/releases/latest/download/ProductivityStopwatch-Setup.exe",
+  mac:     "https://github.com/k-raj-25/productivity-stopwatch/releases/latest/download/ProductivityStopwatch.dmg"
 };
 window.APP_VERSION = "1.0.0";
 </script>
@@ -363,6 +363,8 @@ kbd.cap.wide { min-width: 200px; }
 .dl summary { cursor: pointer; color: var(--ink); font-weight: 500; }
 .dl ol { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; }
 .dl b { color: var(--ink); font-weight: 600; }
+.dl .alt { margin: -8px 0 0; font-size: 14px; color: var(--pencil); text-align: center; }
+.dl .alt a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 
 /* Download cards: after 21st's "Interactive File Download Card" (a file layer that peeks out from behind the card on hover, and a liquid fill on the button when you click). */
 .dl { position: relative; margin-top: 28px; transition: transform .35s var(--ease); }
@@ -649,7 +651,7 @@ footer { position: relative; overflow: hidden; background: var(--sheet); border-
       <div class="head">
         <p class="eyebrow">Download</p>
         <h2>Try it, it's free</h2>
-        <p>Pick your computer below. The download comes straight from Google Drive.</p>
+        <p>Pick your computer below. The download comes straight from GitHub.</p>
       </div>
       <div class="dl-grid">
         <div class="dl" data-os="windows">
@@ -673,9 +675,10 @@ footer { position: relative; overflow: hidden; background: var(--sheet); border-
           <span class="yours">Your computer</span>
           <div class="dl-head">
             <span class="os"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg></span>
-            <div><h3>Mac</h3><p class="meta">Apple Silicon and Intel</p></div>
+            <div><h3>Mac</h3><p class="meta">Apple Silicon (M1 and newer)</p></div>
           </div>
           <a class="btn btn-primary fill" href="#download" data-download="mac"><span class="l1">Download for Mac</span><span class="l2">Starting download…</span></a>
+          <p class="alt">On an older Intel Mac? <a href="https://github.com/k-raj-25/productivity-stopwatch/releases/latest/download/ProductivityStopwatch-Intel.dmg" rel="noopener">Get the Intel version</a></p>
           <details>
             <summary>Mac says the app "can't be opened"?</summary>
             <ol>
@@ -716,6 +719,10 @@ footer { position: relative; overflow: hidden; background: var(--sheet); border-
           <details class="icard">
             <summary><span class="tab">Computers</span><span>Which computers does it run on?</span><span class="pull"><span class="o">Pull</span><span class="c">Put back</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
             <p class="a">Windows 10 and 11 (64-bit), and Mac. Pick your download above.</p>
+          </details>
+          <details class="icard">
+            <summary><span class="tab">Updates</span><span>How do I get new versions?</span><span class="pull"><span class="o">Pull</span><span class="c">Put back</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
+            <p class="a">On Windows the app updates itself. It checks for a new version when you open it, downloads it quietly, and you get it the next time you open the app. On Mac, download the newest version from this page.</p>
           </details>
         </div>
         <div class="front" aria-hidden="true"><div class="handle"><span>FAQ</span><i></i><span>A–Z</span></div></div>
@@ -767,10 +774,12 @@ footer { position: relative; overflow: hidden; background: var(--sheet); border-
     return m ? "https://drive.usercontent.google.com/download?id=" + m[1] + "&export=download&confirm=t" : url;
   }
   var links = window.DOWNLOADS || {};
+  /* Inside a preview frame the download can't run in the frame itself, so open it in a new tab there */
+  var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
   ["windows", "mac"].forEach(function (os) {
     var href = driveDirect(links[os]);
     document.querySelectorAll('[data-download="' + os + '"]').forEach(function (a) {
-      if (href) { a.href = href; a.rel = "noopener"; }
+      if (href) { a.href = href; a.rel = "noopener"; if (!/^https?:/i.test(href)) a.setAttribute("download", ""); else if (framed) a.target = "_blank"; }
     });
   });
   document.querySelectorAll("[data-version]").forEach(function (el) { el.textContent = window.APP_VERSION || el.textContent; });
