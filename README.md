@@ -32,7 +32,7 @@ Releases are built and published by GitHub Actions (`.github/workflows/release.y
 
 That release has `ProductivityStopwatch-Setup.exe` (Windows), `ProductivityStopwatch.dmg` (Apple Silicon Macs) and `ProductivityStopwatch-Intel.dmg` (Intel Macs). The website's download buttons always point at the newest release, so nothing on the site needs changing.
 
-**Windows updates itself.** Each time the app opens it checks the newest GitHub release, downloads it in the background, and installs it quietly after the app is closed. The next launch is the new version. Mac users download new versions from the website.
+**Windows updates itself.** Each time the app opens it checks the newest GitHub release, downloads it in the background, and installs it quietly after the app is closed. The next launch is the new version. On Mac, the app shows "Update available" with a button to the download page (at most once every 3 days); Mac users drag the new version into Applications.
 
 Use a higher version number each time (`v1.1.0`, `v1.1.1`, `v1.2.0` ...). The tag sets the version, so there's no version number to edit in the code.
 
