@@ -16,7 +16,8 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _tick;
     private readonly MiniCard _card;
     private readonly History _history = History.Load();
-    private HistoryWindow? _historyWindow;
+    private TaskCompletionSource<bool>? _ask;
+    private DateTime _titlePopupClosedAt;
     private readonly DispatcherTimer _focusCheck;
     private bool _closing;
 
@@ -34,7 +35,12 @@ public partial class MainWindow : Window
 
         _card = new MiniCard(_engine, settings, RestoreFromCard);
         BuildSwatches();
+        HistoryPage.Init(_history, AskInline);
+        AskYes.Click += (_, _) => FinishAsk(true);
+        AskNo.Click += (_, _) => FinishAsk(false);
         TaskBox.Text = settings.TaskTitle ?? "";
+        RefreshSavedTitles();
+        ShowTab(TimerTab);
 
         _engine.StateChanged += RefreshState;
         _engine.SessionEnded += (start, duration) => _history.Add(_settings.TaskTitle, start, duration);
@@ -45,7 +51,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => Themes.ApplyTitleBar(this);
         StateChanged += OnWindowStateChanged;
         // Switching to another app: show the floating card. Coming back: hide it.
-        // The short delay lets focus settle, so moving to the History window doesn't flash the card.
+        // The short delay lets focus settle, so the card doesn't flash while focus moves around.
         _focusCheck = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
         _focusCheck.Tick += (_, _) => OnFocusSettled();
         Activated += (_, _) => OnAppWindowActivated();
@@ -67,11 +73,17 @@ public partial class MainWindow : Window
         _settings.TaskTitle = TaskBox.Text.Trim();
         TaskPlaceholder.Visibility = TaskBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         _card.SetTaskTitle(_settings.TaskTitle);
+        UpdateSaveTitleButton();
     }
 
     private void OnTaskKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Enter or Key.Escape)
+        if (e.Key == Key.Down)
+        {
+            OpenTitlePopup();
+            e.Handled = true;
+        }
+        else if (e.Key is Key.Enter or Key.Escape)
         {
             Keyboard.ClearFocus();
             FocusManager.SetFocusedElement(this, this);
@@ -82,7 +94,8 @@ public partial class MainWindow : Window
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (TaskBox.IsKeyboardFocusWithin) return; // let the user type freely in the task title
+        if (e.Key == Key.Escape && TitlePopup.IsOpen) { TitlePopup.IsOpen = false; e.Handled = true; return; }
+        if (Keyboard.FocusedElement is TextBox) return; // let the user type freely in text fields
         switch (e.Key)
         {
             case Key.Space: _engine.Toggle(); e.Handled = true; break;
@@ -125,36 +138,246 @@ public partial class MainWindow : Window
         _card.UpdateState(s);
     }
 
-    // ---------- Themes ----------
+    // ---------- Tabs ----------
+    private void OnTab(object sender, RoutedEventArgs e) => ShowTab((Button)sender);
+
+    private void ShowTab(Button tab)
+    {
+        TitlePopup.IsOpen = false;
+        if (_ask != null) FinishAsk(false);   // a question belongs to the tab it was asked on
+        TimerView.Visibility = tab == TimerTab ? Visibility.Visible : Visibility.Collapsed;
+        HistoryPage.Visibility = tab == HistoryTab ? Visibility.Visible : Visibility.Collapsed;
+        SettingsView.Visibility = tab == SettingsTab ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var b in new[] { TimerTab, HistoryTab, SettingsTab })
+        {
+            if (b == tab)
+            {
+                b.SetResourceReference(BackgroundProperty, "AccentBrush");
+                b.SetResourceReference(ForegroundProperty, "OnAccentBrush");
+            }
+            else
+            {
+                b.ClearValue(BackgroundProperty);   // back to the style: transparent, muted text
+                b.ClearValue(ForegroundProperty);
+            }
+        }
+        // Take focus out of any text box so Space / S / R work on the new tab.
+        Keyboard.ClearFocus();
+        FocusManager.SetFocusedElement(this, this);
+    }
+
+    // ---------- In-window yes/no question (no pop-up dialogs) ----------
+    private Task<bool> AskInline(string message, string yesText)
+    {
+        _ask?.TrySetResult(false);
+        _ask = new TaskCompletionSource<bool>();
+        AskText.Text = message;
+        AskYes.Content = yesText;
+        AskNo.Content = "Cancel";
+        AskBar.Visibility = Visibility.Visible;
+        return _ask.Task;
+    }
+
+    private void FinishAsk(bool yes)
+    {
+        AskBar.Visibility = Visibility.Collapsed;
+        var ask = _ask;
+        _ask = null;
+        ask?.TrySetResult(yes);
+    }
+
+    // ---------- Saved titles ----------
+    private void OnSaveTitle(object sender, RoutedEventArgs e)
+    {
+        AddSavedTitle(TaskBox.Text);
+    }
+
+    private void OnTitleDrop(object sender, RoutedEventArgs e)
+    {
+        // StaysOpen=False closes the popup on this same click; don't reopen it straight away.
+        if (TitlePopup.IsOpen || (DateTime.UtcNow - _titlePopupClosedAt).TotalMilliseconds < 250)
+        {
+            TitlePopup.IsOpen = false;
+            return;
+        }
+        OpenTitlePopup();
+    }
+
+    private void OnTitlePopupClosed(object? sender, EventArgs e) => _titlePopupClosedAt = DateTime.UtcNow;
+
+    private void OpenTitlePopup()
+    {
+        TitleList.Children.Clear();
+        if (_settings.SavedTitles.Count == 0)
+        {
+            var empty = new TextBlock
+            {
+                Text = "No saved titles yet. Type one and press Save, or add them in Settings.",
+                FontSize = 13,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(10, 8, 10, 8),
+            };
+            empty.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+            TitleList.Children.Add(empty);
+        }
+        foreach (var title in _settings.SavedTitles)
+        {
+            var row = new Button
+            {
+                Content = new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis },
+                Style = (Style)FindResource("ListRowButton"),
+            };
+            row.Click += (_, _) => PickTitle(title);
+            TitleList.Children.Add(row);
+        }
+        TitlePopup.IsOpen = true;
+    }
+
+    private void PickTitle(string title)
+    {
+        TitlePopup.IsOpen = false;
+        TaskBox.Text = title;
+        _settings.TaskTitle = title;   // set directly: the TextChanged handler may run after Save below
+        Keyboard.ClearFocus();
+        FocusManager.SetFocusedElement(this, this);
+        _settings.Save();
+    }
+
+    private void AddSavedTitle(string? text)
+    {
+        var title = (text ?? "").Trim();
+        if (title.Length == 0) return;
+        if (!_settings.SavedTitles.Any(t => string.Equals(t, title, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            _settings.SavedTitles.Add(title);
+            _settings.Save();
+        }
+        RefreshSavedTitles();
+    }
+
+    private void RemoveSavedTitle(string title)
+    {
+        _settings.SavedTitles.Remove(title);
+        _settings.Save();
+        RefreshSavedTitles();
+    }
+
+    private bool IsSaved(string? title) =>
+        !string.IsNullOrWhiteSpace(title) &&
+        _settings.SavedTitles.Any(t => string.Equals(t, title.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    private void UpdateSaveTitleButton()
+    {
+        var text = TaskBox.Text.Trim();
+        SaveTitleBtn.Visibility = text.Length > 0 && !IsSaved(text) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnNewTitleChanged(object sender, TextChangedEventArgs e)
+    {
+        NewTitlePlaceholder.Visibility = NewTitleBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        AddTitleBtn.IsEnabled = NewTitleBox.Text.Trim().Length > 0;
+    }
+
+    private void OnNewTitleKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { OnAddTitle(sender, e); e.Handled = true; }
+        else if (e.Key == Key.Escape)
+        {
+            Keyboard.ClearFocus();
+            FocusManager.SetFocusedElement(this, this);
+            e.Handled = true;
+        }
+    }
+
+    private void OnAddTitle(object sender, RoutedEventArgs e)
+    {
+        AddSavedTitle(NewTitleBox.Text);
+        NewTitleBox.Text = "";
+        NewTitleBox.Focus();
+    }
+
+    /// <summary>Redraws the list on the Settings tab and the Save button on the Timer tab.</summary>
+    private void RefreshSavedTitles()
+    {
+        SavedTitlesPanel.Children.Clear();
+        if (_settings.SavedTitles.Count == 0)
+        {
+            var empty = new TextBlock { Text = "No saved titles yet.", FontSize = 13, Margin = new Thickness(2, 4, 2, 0) };
+            empty.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+            SavedTitlesPanel.Children.Add(empty);
+        }
+        foreach (var title in _settings.SavedTitles)
+        {
+            var del = new Button
+            {
+                Content = "\uE711", // Cancel (x)
+                Style = (Style)FindResource("IconButton"),
+                ToolTip = "Remove this saved title",
+                FontSize = 10,
+            };
+            del.SetResourceReference(ForegroundProperty, "SubTextBrush");
+            del.Click += (_, _) => RemoveSavedTitle(title);
+            DockPanel.SetDock(del, Dock.Right);
+
+            var text = new TextBlock { Text = title, FontSize = 14, VerticalAlignment = VerticalAlignment.Center,
+                                       TextTrimming = TextTrimming.CharacterEllipsis };
+            text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+
+            var dock = new DockPanel();
+            dock.Children.Add(del);
+            dock.Children.Add(text);
+            var row = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(14, 5, 5, 5),
+                Margin = new Thickness(0, 0, 0, 6),
+                Child = dock,
+            };
+            row.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            SavedTitlesPanel.Children.Add(row);
+        }
+        UpdateSaveTitleButton();
+    }
+
+    // ---------- Themes (Settings tab) ----------
     private void BuildSwatches()
     {
         SwatchPanel.Children.Clear();
+        var current = Themes.Find(_settings.Theme).Name;
         foreach (var theme in Themes.All)
         {
-            bool selected = theme.Name == Themes.Find(_settings.Theme).Name;
-            var swatch = new Border
+            bool selected = theme.Name == current;
+            var dot = new Border
             {
                 Width = 22,
                 Height = 22,
                 CornerRadius = new CornerRadius(11),
-                Margin = new Thickness(4, 0, 0, 0),
-                Cursor = Cursors.Hand,
-                ToolTip = theme.Name,
-                BorderThickness = new Thickness(selected ? 2 : 1),
-                Padding = new Thickness(selected ? 2 : 0),
-                Child = new Border
-                {
-                    CornerRadius = new CornerRadius(11),
-                    Background = new LinearGradientBrush(
-                        ((SolidColorBrush)Themes.Brush(theme.Bg)).Color,
-                        ((SolidColorBrush)Themes.Brush(theme.Accent)).Color, 45),
-                },
+                Margin = new Thickness(0, 0, 10, 0),
+                Background = new LinearGradientBrush(
+                    ((SolidColorBrush)Themes.Brush(theme.Bg)).Color,
+                    ((SolidColorBrush)Themes.Brush(theme.Accent)).Color, 45),
             };
-            swatch.SetResourceReference(Border.BorderBrushProperty, selected ? "TextBrush" : "LineBrush");
-            swatch.MouseLeftButtonUp += (_, _) => SelectTheme(theme.Name);
-            SwatchPanel.Children.Add(swatch);
+            dot.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+            dot.BorderThickness = new Thickness(1);
+            var name = new TextBlock { Text = theme.Name, FontSize = 13, VerticalAlignment = VerticalAlignment.Center,
+                                       FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+
+            var tile = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(10, 8, 10, 8),
+                Margin = new Thickness(0, 0, 6, 6),
+                Cursor = Cursors.Hand,
+                BorderThickness = new Thickness(selected ? 2 : 1),
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { dot, name } },
+            };
+            tile.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            tile.SetResourceReference(Border.BorderBrushProperty, selected ? "AccentBrush" : "LineBrush");
+            tile.MouseLeftButtonUp += (_, _) => SelectTheme(theme.Name);
+            SwatchPanel.Children.Add(tile);
         }
-        ThemeName.Text = Themes.Find(_settings.Theme).Name;
+        ThemeName.Text = current;
     }
 
     private void SelectTheme(string name)
@@ -163,22 +386,7 @@ public partial class MainWindow : Window
         Themes.Apply(name);
         BuildSwatches();
         Themes.ApplyTitleBar(this);
-        if (_historyWindow != null) Themes.ApplyTitleBar(_historyWindow);
         _settings.Save();
-    }
-
-    private void OnHistory(object sender, RoutedEventArgs e)
-    {
-        if (_historyWindow == null)
-        {
-            _historyWindow = new HistoryWindow(_history) { Owner = this };
-            _historyWindow.SourceInitialized += (_, _) => Themes.ApplyTitleBar(_historyWindow);
-            _historyWindow.Closed += (_, _) => _historyWindow = null;
-            _historyWindow.Activated += (_, _) => OnAppWindowActivated();
-            _historyWindow.Deactivated += (_, _) => { _focusCheck.Stop(); _focusCheck.Start(); };
-            _historyWindow.Show();
-        }
-        else _historyWindow.Activate();
     }
 
     // ---------- Minimize <-> floating card ----------
@@ -199,7 +407,7 @@ public partial class MainWindow : Window
     {
         _focusCheck.Stop();
         if (_closing || !IsVisible || WindowState == WindowState.Minimized) return;
-        if (ForegroundIsOurs()) return;   // still in one of our own windows (History, a message box)
+        if (ForegroundIsOurs()) return;   // still in our own window (e.g. the saved-titles list)
         _card.ShowCard();   // the card is ShowActivated=False, so the other app keeps focus
     }
 

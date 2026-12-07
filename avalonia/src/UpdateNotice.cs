@@ -18,14 +18,14 @@ public static class UpdateNotice
     private const string DownloadPage = "https://idyllic-cannoli-3deff1.netlify.app/#download";
     private static readonly TimeSpan AskEvery = TimeSpan.FromDays(3);
 
-    public static void CheckLater(Window owner, AppSettings settings)
+    public static void CheckLater(MainWindow owner, AppSettings settings)
     {
         if (!OperatingSystem.IsMacOS()) return;
         if (settings.LastUpdatePrompt is DateTime last && DateTime.UtcNow - last < AskEvery) return;
         _ = CheckAsync(owner, settings);
     }
 
-    private static async Task CheckAsync(Window owner, AppSettings settings)
+    private static async Task CheckAsync(MainWindow owner, AppSettings settings)
     {
         try
         {
@@ -38,9 +38,10 @@ public static class UpdateNotice
             {
                 settings.LastUpdatePrompt = DateTime.UtcNow;
                 settings.Save();
-                var go = await ConfirmDialog.Ask(owner, "Update available",
-                    $"Version {latest.ToString(3)} of Productivity Stopwatch is available. You have {Normalize(current).ToString(3)}.\n\nDownload the new version and drag it into Applications to replace this one. Your history is kept.",
-                    "Download", noText: "Later", yesIsDestructive: false);
+                // Shown as a bar inside the main window, not a separate dialog.
+                var go = await owner.AskInline(
+                    $"Version {latest.ToString(3)} is available (you have {Normalize(current).ToString(3)}). Download it and drag it into Applications to replace this one. Your history is kept.",
+                    "Download", noText: "Later", destructive: false);
                 if (go) await owner.Launcher.LaunchUriAsync(new Uri(DownloadPage));
             });
         }
