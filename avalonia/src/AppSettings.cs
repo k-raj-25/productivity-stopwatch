@@ -10,6 +10,8 @@ public sealed class AppSettings
 {
     public string Theme { get; set; } = Themes.Default;
     public string? TaskTitle { get; set; }
+    /// <summary>Task titles the user saved, shown in the title dropdown and managed in Settings.</summary>
+    public List<string> SavedTitles { get; set; } = new();
     public double? CardLeft { get; set; }
     public double? CardTop { get; set; }
     public double? MainLeft { get; set; }

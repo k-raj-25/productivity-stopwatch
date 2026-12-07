@@ -11,12 +11,13 @@ A small Windows stopwatch (C# / WPF on .NET 8).
 ## Use it
 - **Start / Pause / Stop / Reset.** Pause keeps the time so Start resumes it. Stop ends the session and keeps the final time on screen; the next Start (shown as "New") begins from zero. Reset clears to zero at any time.
 - Keys: `Space` start/pause, `S` stop, `R` reset.
-- **Task title (optional):** type what you're working on in the box above the timer. It shows at the top of the floating card and is saved with the session.
-- **History:** every session is saved when you press Stop, Reset a running/paused timer, or close the app (sessions under 1 second are ignored). Click **History** to see today's and the last 7 days' totals, sessions grouped by day, delete single entries, or clear all.
-- **Themes:** click a colour dot in the top-right (Midnight, Daylight, Forest, Sunset, Ocean, Paper).
+- **One window, three tabs:** **Timer**, **History** and **Settings**. Nothing opens in a separate window (apart from the floating card below).
+- **Task title (optional):** type what you're working on in the box above the timer, or pick a saved title from its dropdown (the arrow, or the `Down` key). Click **Save** in the box to keep a new title for next time. It shows at the top of the floating card and is saved with the session.
+- **History tab:** every session is saved when you press Stop, Reset a running/paused timer, or close the app (sessions under 1 second are ignored). It shows today's and the last 7 days' totals and sessions grouped by day; delete single entries, or clear all (you confirm in a bar at the top of the window).
+- **Settings tab:** pick a theme (Midnight, Daylight, Forest, Sunset, Ocean, Paper), and add or remove saved titles.
 - **Floating card:** minimize the window, or click into another app, and a small always-on-top card appears (it hides again when you come back to the full window). Drag it anywhere; it stays there over other apps. Its buttons pause/resume and reopen the full window. Double-click it to reopen too, or right-click for Stop, Reset and Exit.
 
-The theme, task title and card position are saved in `%APPDATA%\ProductivityStopwatch\settings.json`; the history is in `history.json` in the same folder. Set `PRODUCTIVITY_STOPWATCH_DATA` to another folder to keep test data separate.
+The theme, task title, saved titles and card position are saved in `%APPDATA%\ProductivityStopwatch\settings.json`; the history is in `history.json` in the same folder. Set `PRODUCTIVITY_STOPWATCH_DATA` to another folder to keep test data separate.
 
 ## Release a new version
 Releases are built and published by GitHub Actions (`.github/workflows/release.yml`).

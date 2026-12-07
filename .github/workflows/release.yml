@@ -72,6 +72,7 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE: ${{ needs.version.outputs.release }}
     defaults:
       run:
         shell: bash
@@ -88,7 +89,11 @@ jobs:
         run: |
           dotnet tool install -g vpk --version "$VPK_VERSION"
           # Fetch the previous release so Velopack can make a small delta update from it.
-          vpk download github --repoUrl "$REPO_URL" --token "$GH_TOKEN" -o Releases || echo "No earlier Velopack release yet"
+          # Only for a real release: PR builds use a 0.0.1-ci.N version, which vpk refuses to pack
+          # when a newer release is already in the folder.
+          if [[ "$RELEASE" == "true" ]]; then
+            vpk download github --repoUrl "$REPO_URL" --token "$GH_TOKEN" -o Releases || echo "No earlier Velopack release yet"
+          fi
           vpk pack --packId ProductivityStopwatch --packVersion "$VERSION" --packDir publish \
             --mainExe ProductivityStopwatch.exe --packTitle "Productivity Stopwatch" \
             --packAuthors "Kamal Rajput" --icon src/Assets/app.ico -o Releases

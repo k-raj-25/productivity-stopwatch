@@ -1,20 +1,34 @@
 using System.Globalization;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Layout;
+using Avalonia.Media;
 
 namespace ProductivityStopwatch;
 
-public partial class HistoryWindow : Window
+/// <summary>The History tab of the main window.</summary>
+public partial class HistoryView : UserControl
 {
-    private readonly History _history;
+    private History _history = new();
+    private Func<string, string, Task<bool>> _confirm = (_, _) => Task.FromResult(false);
 
-    public HistoryWindow(History history)
+    public HistoryView()
+    {
+        InitializeComponent();
+        ClearBtn.Click += async (_, _) =>
+        {
+            if (await _confirm("Delete all saved sessions? This can't be undone.", "Delete all"))
+                _history.Clear();
+        };
+    }
+
+    /// <param name="confirm">Asks a yes/no question inside the main window (message, yes-button text).</param>
+    public void Init(History history, Func<string, string, Task<bool>> confirm)
     {
         _history = history;
-        InitializeComponent();
+        _confirm = confirm;
         _history.Changed += Render;
-        Closed += (_, _) => _history.Changed -= Render;
         Render();
     }
 
@@ -48,17 +62,24 @@ public partial class HistoryWindow : Window
         }
     }
 
-    private UIElement Row(SessionRecord s)
+    private Control Row(SessionRecord s)
     {
         var del = new Button
         {
-            Content = "", // Cancel (x)
-            Style = (Style)FindResource("IconButton"),
-            ToolTip = "Delete this session",
+            Classes = { "icon" },
             Margin = new Thickness(6, 0, 0, 0),
-            FontSize = 10,
+            VerticalAlignment = VerticalAlignment.Center,
+            Content = new Avalonia.Controls.Shapes.Path
+            {
+                Classes = { "outline" },
+                Width = 9,
+                Height = 9,
+                Data = Geometry.Parse("M0,0 L8,8 M8,0 L0,8"),
+            },
         };
-        del.SetResourceReference(ForegroundProperty, "SubTextBrush");
+        ToolTip.SetTip(del, "Delete this session");
+        Avalonia.Automation.AutomationProperties.SetName(del, "Delete this session");
+        del.SetRes(ForegroundProperty, "SubTextBrush");
         del.Click += (_, _) => _history.Remove(s);
         DockPanel.SetDock(del, Dock.Right);
 
@@ -84,15 +105,8 @@ public partial class HistoryWindow : Window
             Margin = new Thickness(0, 0, 0, 6),
             Child = dock,
         };
-        card.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        card.SetRes(Border.BackgroundProperty, "SurfaceBrush");
         return card;
-    }
-
-    private void OnClear(object sender, RoutedEventArgs e)
-    {
-        var ok = MessageBox.Show(this, "Delete all saved sessions? This can't be undone.", "Clear history",
-                                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (ok == MessageBoxResult.Yes) _history.Clear();
     }
 
     private static TimeSpan Sum(IEnumerable<SessionRecord> s) => TimeSpan.FromSeconds(s.Sum(x => x.Seconds));
@@ -108,10 +122,10 @@ public partial class HistoryWindow : Window
         {
             Text = text,
             FontSize = size,
-            FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+            FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal,
             TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
         };
-        t.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
+        t.SetRes(TextBlock.ForegroundProperty, brushKey);
         return t;
     }
 }
