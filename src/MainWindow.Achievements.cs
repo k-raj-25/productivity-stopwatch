@@ -281,7 +281,7 @@ public partial class MainWindow
         var overall = new Border
         {
             CornerRadius = new CornerRadius(14),
-            Padding = new Thickness(16, 14),
+            Padding = new Thickness(16, 14, 16, 14),
             BorderThickness = new Thickness(1),
             Margin = new Thickness(0, 0, 0, 14),
             Child = new DockPanel { Children = { ob, words } },
@@ -345,7 +345,7 @@ public partial class MainWindow
         var row = new Border
         {
             CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(14, 10),
+            Padding = new Thickness(14, 10, 14, 10),
             Margin = new Thickness(0, 0, 0, 6),
             Child = new DockPanel { Children = { badge, col } },
         };
@@ -402,7 +402,7 @@ public partial class MainWindow
                 Width = 16,
                 Height = 16,
                 CornerRadius = new CornerRadius(8),
-                Margin = new Thickness(2, 0),
+                Margin = new Thickness(2, 0, 2, 0),
                 Background = Themes.Brush(c),
                 BorderThickness = new Thickness(selected ? 2 : 0),
                 Cursor = Cursors.Hand,
