@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ProductivityStopwatch"
         Title="Productivity Stopwatch"
-        Width="500" Height="480" MinWidth="460" MinHeight="450"
+        Width="520" Height="520" MinWidth="500" MinHeight="490"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgBrush}"
         FontFamily="{StaticResource UiFont}"
@@ -21,6 +21,7 @@
       <StackPanel Orientation="Horizontal">
         <Button x:Name="TimerTab" Content="Timer" Style="{StaticResource TabButton}" Click="OnTab"/>
         <Button x:Name="HistoryTab" Content="History" Style="{StaticResource TabButton}" Click="OnTab"/>
+        <Button x:Name="AchievementsTab" Content="Achievements" Style="{StaticResource TabButton}" Click="OnTab"/>
         <Button x:Name="SettingsTab" Content="Settings" Style="{StaticResource TabButton}" Click="OnTab"/>
       </StackPanel>
     </Border>
@@ -44,6 +45,7 @@
         <RowDefinition Height="*"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
 
       <StackPanel Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Stretch">
@@ -55,6 +57,7 @@
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="TaskPlaceholder" Text="What are you working on? (optional)" FontSize="14"
                        Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="14,0"
@@ -63,13 +66,31 @@
                      Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}"
                      VerticalContentAlignment="Center" Padding="10,0" MaxLength="80"
                      TextChanged="OnTaskChanged" KeyDown="OnTaskKeyDown"/>
-            <Button x:Name="SaveTitleBtn" Grid.Column="1" Content="Save" Style="{StaticResource LinkButton}"
+            <Button x:Name="SessionBtn" Grid.Column="1" Style="{StaticResource LinkButton}" Padding="6,0" Margin="0,0,2,0"
+                    ToolTip="Session: tag this run to earn its achievements" Click="OnSessionBtn">
+              <StackPanel Orientation="Horizontal">
+                <ContentControl x:Name="SessionChipHost" VerticalAlignment="Center" Focusable="False"/>
+                <Path Width="8" Height="5" Margin="5,0,0,0" Stretch="Uniform" Stroke="{DynamicResource SubTextBrush}"
+                      StrokeThickness="1.4" Data="M0,0 L4,4 L8,0" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="SaveTitleBtn" Grid.Column="2" Content="Save" Style="{StaticResource LinkButton}"
                     ToolTip="Save this title so you can pick it from the list later" Click="OnSaveTitle"/>
-            <Button x:Name="TitleDropBtn" Grid.Column="2" Content="&#xE70D;" Style="{StaticResource IconButton}"
+            <Button x:Name="TitleDropBtn" Grid.Column="3" Content="&#xE70D;" Style="{StaticResource IconButton}"
                     Margin="0,0,5,0" ToolTip="Saved titles" Click="OnTitleDrop"
                     Foreground="{DynamicResource SubTextBrush}"/>
           </Grid>
         </Border>
+        <Popup x:Name="SessionPopup" PlacementTarget="{Binding ElementName=SessionBtn}" Placement="Bottom"
+               VerticalOffset="10" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
+               Closed="OnSessionPopupClosed">
+          <Border CornerRadius="10" Padding="4" Width="250" MaxHeight="320"
+                  Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel x:Name="SessionList"/>
+            </ScrollViewer>
+          </Border>
+        </Popup>
         <Popup x:Name="TitlePopup" PlacementTarget="{Binding ElementName=TaskBorder}" Placement="Bottom"
                VerticalOffset="4" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
                Closed="OnTitlePopupClosed">
@@ -105,13 +126,23 @@
         <Button x:Name="ResetBtn" Content="Reset" Style="{StaticResource PillButton}" Click="OnReset" Margin="5,0"/>
       </StackPanel>
 
-      <TextBlock Grid.Row="2" HorizontalAlignment="Center" FontSize="12" TextAlignment="Center"
+      <!-- Progress toward the current session's next badge -->
+      <ContentControl x:Name="ProgressStrip" Grid.Row="2" Margin="0,0,0,12" Focusable="False"
+                      HorizontalContentAlignment="Stretch"/>
+
+      <TextBlock Grid.Row="3" HorizontalAlignment="Center" FontSize="12" TextAlignment="Center"
                  Foreground="{DynamicResource SubTextBrush}"
                  Text="Space start / pause  ·  S stop  ·  R reset  ·  Minimize for a floating mini timer"/>
     </Grid>
 
     <!-- ===== History ===== -->
     <local:HistoryView x:Name="HistoryPage" Grid.Row="2" Margin="0,16,0,0" Visibility="Collapsed"/>
+
+    <!-- ===== Achievements ===== -->
+    <ScrollViewer x:Name="AchievementsView" Grid.Row="2" Margin="0,16,0,0" Visibility="Collapsed"
+                  VerticalScrollBarVisibility="Auto">
+      <StackPanel x:Name="AchievementsPanel" Margin="0,0,10,0"/>
+    </ScrollViewer>
 
     <!-- ===== Settings ===== -->
     <ScrollViewer x:Name="SettingsView" Grid.Row="2" Margin="0,16,0,0" Visibility="Collapsed"
@@ -147,7 +178,39 @@
           </Grid>
         </Border>
         <StackPanel x:Name="SavedTitlesPanel"/>
+
+        <TextBlock Text="Sessions" FontSize="13" FontWeight="SemiBold" Margin="2,18,2,2"
+                   Foreground="{DynamicResource TextBrush}"/>
+        <TextBlock Text="Tag each timer run with a session to earn its badges. Pick one next to the title on the Timer tab."
+                   FontSize="12" Margin="2,0,2,8" TextWrapping="Wrap" Foreground="{DynamicResource SubTextBrush}"/>
+        <StackPanel x:Name="SessionsPanel"/>
+        <Border CornerRadius="10" Background="{DynamicResource SurfaceBrush}" Height="40" Margin="0,2,0,8"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="NewSessionPlaceholder" Text="New session, e.g. Music" FontSize="14"
+                       Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="14,0"
+                       IsHitTestVisible="False"/>
+            <TextBox x:Name="NewSessionBox" FontSize="14" Background="Transparent" BorderThickness="0"
+                     Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}"
+                     VerticalContentAlignment="Center" Padding="10,0" MaxLength="30"/>
+            <StackPanel x:Name="NewSessionSwatches" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"/>
+            <Button x:Name="AddSessionBtn" Grid.Column="2" Content="Add" Style="{StaticResource LinkButton}"/>
+          </Grid>
+        </Border>
+
+        <TextBlock Text="Achievements" FontSize="13" FontWeight="SemiBold" Margin="2,14,2,4"
+                   Foreground="{DynamicResource TextBrush}"/>
+        <StackPanel x:Name="AchievementTogglesPanel"/>
       </StackPanel>
     </ScrollViewer>
+
+    <!-- Achievement toast: drops in under the tabs while the window is in front -->
+    <ContentControl x:Name="ToastHost" Grid.Row="1" Grid.RowSpan="2" VerticalAlignment="Top" HorizontalAlignment="Center"
+                    Margin="0,8,0,0" Panel.ZIndex="10" Visibility="Collapsed" Focusable="False"/>
   </Grid>
 </Window>

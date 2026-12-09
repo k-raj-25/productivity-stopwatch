@@ -6,6 +6,8 @@ namespace ProductivityStopwatch;
 public sealed class SessionRecord
 {
     public string? Task { get; set; }
+    /// <summary>Session id (study, work, ... or a custom one); null for untagged runs.</summary>
+    public string? SessionType { get; set; }
     public DateTime Start { get; set; }
     public DateTime End { get; set; }
     public double Seconds { get; set; }
@@ -38,12 +40,13 @@ public sealed class History
         return h;
     }
 
-    public void Add(string? task, DateTime start, TimeSpan duration)
+    public void Add(string? task, string? sessionType, DateTime start, TimeSpan duration)
     {
         if (duration < TimeSpan.FromSeconds(1)) return; // ignore accidental taps
         Sessions.Add(new SessionRecord
         {
             Task = string.IsNullOrWhiteSpace(task) ? null : task.Trim(),
+            SessionType = string.IsNullOrEmpty(sessionType) ? null : sessionType,
             Start = start,
             End = DateTime.Now,
             Seconds = Math.Round(duration.TotalSeconds, 2),

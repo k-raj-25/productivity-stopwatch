@@ -23,9 +23,12 @@
       </ContextMenu>
     </Border.ContextMenu>
     <StackPanel>
-    <TextBlock x:Name="TaskText" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}"
-               TextTrimming="CharacterEllipsis" MaxWidth="200" HorizontalAlignment="Left"
-               Margin="0,2,0,0" Visibility="Collapsed"/>
+    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+      <TextBlock x:Name="TaskText" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}"
+                 TextTrimming="CharacterEllipsis" MaxWidth="200" HorizontalAlignment="Left" VerticalAlignment="Center"
+                 Margin="0,0,6,0" Visibility="Collapsed"/>
+      <ContentControl x:Name="SessionChip" VerticalAlignment="Center" Focusable="False"/>
+    </StackPanel>
     <StackPanel Orientation="Horizontal">
       <Ellipse x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,10,0"
                Fill="{DynamicResource SubTextBrush}"/>
@@ -37,6 +40,14 @@
       <Button Style="{StaticResource IconButton}" Content="&#xE8A7;" Click="OnRestore"
               ToolTip="Open full window" Margin="2,0,0,0"/>
     </StackPanel>
+    <!-- Shown when the next achievement is a few minutes away -->
+    <DockPanel x:Name="NudgeRow" Visibility="Collapsed" Margin="0,4,6,4">
+      <ContentControl x:Name="NudgeBadge" DockPanel.Dock="Left" Width="20" Height="20" Margin="0,0,8,0"
+                      VerticalAlignment="Center" Focusable="False"/>
+      <TextBlock x:Name="NudgeText" DockPanel.Dock="Right" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center"
+                 Foreground="{DynamicResource SubTextBrush}"/>
+      <ContentControl x:Name="NudgeBar" VerticalAlignment="Center" MinWidth="40" Focusable="False"/>
+    </DockPanel>
     </StackPanel>
   </Border>
 </Window>
