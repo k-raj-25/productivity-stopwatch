@@ -112,8 +112,21 @@ public partial class MainWindow : Window
         TimeMain.Text = StopwatchEngine.FormatMain(t);
         TimeFraction.Text = StopwatchEngine.FormatFraction(t);
         _card.UpdateTime(t);
+        if (HeaderTimer.Visibility == Visibility.Visible) HeaderTime.Text = StopwatchEngine.FormatMain(t);
         AchievementTick();
     }
+
+    /// <summary>The running time in the header, shown while you're on another tab.</summary>
+    private void RefreshHeaderTimer()
+    {
+        var s = _engine.State;
+        bool show = TimerView.Visibility != Visibility.Visible && s is StopwatchState.Running or StopwatchState.Paused;
+        HeaderTimer.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        HeaderDot.SetResourceReference(Shape.FillProperty, s == StopwatchState.Running ? "AccentBrush" : "SubTextBrush");
+        HeaderTime.Text = StopwatchEngine.FormatMain(_engine.Elapsed);
+    }
+
+    private void OnHeaderTimer(object sender, RoutedEventArgs e) => ShowTab(TimerTab);
 
     private void RefreshState()
     {
@@ -137,6 +150,7 @@ public partial class MainWindow : Window
             StopwatchState.Stopped => "StopBrush",
             _ => "SubTextBrush",
         });
+        RefreshHeaderTimer();
         RefreshTime();
         _card.UpdateState(s);
     }
@@ -154,19 +168,10 @@ public partial class MainWindow : Window
         AchievementsView.Visibility = tab == AchievementsTab ? Visibility.Visible : Visibility.Collapsed;
         SettingsView.Visibility = tab == SettingsTab ? Visibility.Visible : Visibility.Collapsed;
         if (tab == AchievementsTab) RenderAchievements();
+        // The header styles show the selected tab (underline / highlighted icon) from its Tag.
         foreach (var b in new[] { TimerTab, HistoryTab, AchievementsTab, SettingsTab })
-        {
-            if (b == tab)
-            {
-                b.SetResourceReference(BackgroundProperty, "AccentBrush");
-                b.SetResourceReference(ForegroundProperty, "OnAccentBrush");
-            }
-            else
-            {
-                b.ClearValue(BackgroundProperty);   // back to the style: transparent, muted text
-                b.ClearValue(ForegroundProperty);
-            }
-        }
+            b.Tag = b == tab ? "selected" : null;
+        RefreshHeaderTimer();
         // Take focus out of any text box so Space / S / R work on the new tab.
         Keyboard.ClearFocus();
         FocusManager.SetFocusedElement(this, this);

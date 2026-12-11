@@ -10,29 +10,32 @@
 
     <DockPanel Grid.Row="0" LastChildFill="True">
       <Button DockPanel.Dock="Right" x:Name="ClearBtn" Content="Clear all" Style="{StaticResource PillButton}"
-              Height="30" MinWidth="0" FontSize="12" Click="OnClear"/>
-      <TextBlock Text="Your sessions" FontSize="15" FontWeight="SemiBold"
-                 Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+              Height="32" MinWidth="0" FontSize="12.5" VerticalAlignment="Top" Click="OnClear"/>
+      <StackPanel>
+        <TextBlock Text="History" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+        <TextBlock Text="Every timer run you've stopped or reset." FontSize="13" Margin="0,4,0,0"
+                   Foreground="{DynamicResource SubTextBrush}"/>
+      </StackPanel>
     </DockPanel>
 
     <!-- Summary tiles -->
-    <UniformGrid Grid.Row="1" Columns="3" Margin="0,12,0,8">
-      <Border CornerRadius="10" Background="{DynamicResource SurfaceBrush}" Padding="12,10" Margin="0,0,6,0">
+    <UniformGrid Grid.Row="1" Columns="3" Margin="0,18,0,16">
+      <Border CornerRadius="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="16,12" Margin="0,0,8,0">
         <StackPanel>
           <TextBlock Text="Today" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
-          <TextBlock x:Name="TodayTotal" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+          <TextBlock x:Name="TodayTotal" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,0" Foreground="{DynamicResource TextBrush}"/>
         </StackPanel>
       </Border>
-      <Border CornerRadius="10" Background="{DynamicResource SurfaceBrush}" Padding="12,10" Margin="3,0">
+      <Border CornerRadius="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="16,12" Margin="4,0">
         <StackPanel>
           <TextBlock Text="Last 7 days" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
-          <TextBlock x:Name="WeekTotal" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+          <TextBlock x:Name="WeekTotal" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,0" Foreground="{DynamicResource TextBrush}"/>
         </StackPanel>
       </Border>
-      <Border CornerRadius="10" Background="{DynamicResource SurfaceBrush}" Padding="12,10" Margin="6,0,0,0">
+      <Border CornerRadius="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="16,12" Margin="8,0,0,0">
         <StackPanel>
           <TextBlock Text="Sessions" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
-          <TextBlock x:Name="SessionCount" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+          <TextBlock x:Name="SessionCount" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,0" Foreground="{DynamicResource TextBrush}"/>
         </StackPanel>
       </Border>
     </UniformGrid>

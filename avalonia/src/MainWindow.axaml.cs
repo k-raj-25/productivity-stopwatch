@@ -55,6 +55,7 @@ public partial class MainWindow : Window
         HistoryTab.Click += (_, _) => ShowTab(HistoryTab);
         AchievementsTab.Click += (_, _) => ShowTab(AchievementsTab);
         SettingsTab.Click += (_, _) => ShowTab(SettingsTab);
+        HeaderTimer.Click += (_, _) => ShowTab(TimerTab);
         TaskBox.TextChanged += (_, _) => OnTaskChanged();
         TaskBox.KeyDown += OnTaskKeyDown;
         SaveTitleBtn.Click += (_, _) => AddSavedTitle(TaskBox.Text);
@@ -133,7 +134,17 @@ public partial class MainWindow : Window
         TimeMain.Text = StopwatchEngine.FormatMain(t);
         TimeFraction.Text = StopwatchEngine.FormatFraction(t);
         _card.UpdateTime(t);
+        if (HeaderTimer.IsVisible) HeaderTime.Text = StopwatchEngine.FormatMain(t);
         AchievementTick();
+    }
+
+    /// <summary>The running time in the header, shown while you're on another tab.</summary>
+    private void RefreshHeaderTimer()
+    {
+        var s = _engine.State;
+        HeaderTimer.IsVisible = !TimerView.IsVisible && s is StopwatchState.Running or StopwatchState.Paused;
+        HeaderDot.SetRes(Shape.FillProperty, StatusBrushKey(s));
+        HeaderTime.Text = StopwatchEngine.FormatMain(_engine.Elapsed);
     }
 
     private void RefreshState()
@@ -153,6 +164,7 @@ public partial class MainWindow : Window
             _ => "Ready",
         };
         StatusDot.SetRes(Shape.FillProperty, StatusBrushKey(s));
+        RefreshHeaderTimer();
         RefreshTime();
         _card.UpdateState(s);
     }
@@ -177,6 +189,7 @@ public partial class MainWindow : Window
         if (tab == AchievementsTab) RenderAchievements();
         foreach (var b in new[] { TimerTab, HistoryTab, AchievementsTab, SettingsTab })
             b.Classes.Set("selected", b == tab);
+        RefreshHeaderTimer();
         Root.Focus();   // so Space / S / R work on the new tab
     }
 
