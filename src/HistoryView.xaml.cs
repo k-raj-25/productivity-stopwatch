@@ -51,7 +51,26 @@ public partial class HistoryView : UserControl
             header.Children.Add(Text(DayLabel(day.Key), 12, "SubTextBrush", bold: true));
             ListPanel.Children.Add(header);
 
-            foreach (var s in day) ListPanel.Children.Add(Row(s));
+            // One card per day, rows divided by hairlines (list style from 21st/shadcn).
+            var rows = new StackPanel();
+            foreach (var s in day)
+            {
+                if (rows.Children.Count > 0)
+                {
+                    var rule = new Border { Height = 1, Margin = new Thickness(64, 0, 0, 0) };
+                    rule.SetResourceReference(Border.BackgroundProperty, "LineBrush");
+                    rows.Children.Add(rule);
+                }
+                rows.Children.Add(Row(s));
+            }
+            var group = new Border
+            {
+                Style = (Style)FindResource("Card"),
+                CornerRadius = new CornerRadius(16),
+                Margin = new Thickness(0, 0, 0, 4),
+                Child = rows,
+            };
+            ListPanel.Children.Add(group);
         }
     }
 
@@ -89,20 +108,44 @@ public partial class HistoryView : UserControl
         }
         left.Children.Add(when);
 
-        var dock = new DockPanel();
+        // Leading tile: the session's badge, or a plain clock for untagged runs.
+        var st2 = SessionCatalog.Find(s.SessionType);
+        var tile = new Border
+        {
+            Width = 36,
+            Height = 36,
+            CornerRadius = new CornerRadius(10),
+            Margin = new Thickness(0, 0, 14, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        if (st2 is null)
+        {
+            var clock = new System.Windows.Shapes.Path
+            {
+                Width = 16, Height = 16, Stretch = Stretch.Uniform, StrokeThickness = 1.5,
+                Data = Geometry.Parse("M2,9.5 A6,6 0 1 1 14,9.5 A6,6 0 1 1 2,9.5 M8,9.5 L8,6.5 M6,1 L10,1"),
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            };
+            clock.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "SubTextBrush");
+            tile.Child = clock;
+            tile.SetResourceReference(Border.BackgroundProperty, "WellBrush");
+        }
+        else
+        {
+            var badge = AchievementUi.Badge(st2.Glyph, st2.Color, 1, false, 24);
+            badge.HorizontalAlignment = HorizontalAlignment.Center;
+            badge.VerticalAlignment = VerticalAlignment.Center;
+            tile.Child = badge;
+            tile.Background = Themes.Brush(Themes.Tint(st2.Color, 0x1F));
+        }
+        DockPanel.SetDock(tile, Dock.Left);
+
+        var dock = new DockPanel { Margin = new Thickness(14, 11, 8, 11) };
+        dock.Children.Add(tile);
         dock.Children.Add(del);
         dock.Children.Add(dur);
         dock.Children.Add(left);
-
-        var card = new Border
-        {
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(14, 10, 8, 10),
-            Margin = new Thickness(0, 0, 0, 6),
-            Child = dock,
-        };
-        card.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
-        return card;
+        return dock;
     }
 
     private async void OnClear(object sender, RoutedEventArgs e)

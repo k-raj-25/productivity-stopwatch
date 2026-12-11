@@ -186,5 +186,121 @@
     <Style Selector="TextBox.bare:pointerover, TextBox.bare:focus">
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
     </Style>
+    <!-- Header navigation (Timer / History / Achievements): icon + label, accent underline when selected -->
+    <Style Selector="Button.nav">
+      <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Height" Value="56"/>
+      <Setter Property="Padding" Value="12,0"/>
+      <Setter Property="Margin" Value="2,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Background="Transparent">
+            <Border Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                    Height="34" VerticalAlignment="Center">
+              <ContentPresenter Name="Presenter" Content="{TemplateBinding Content}"
+                                Foreground="{TemplateBinding Foreground}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <Border Name="Underline" Height="2" CornerRadius="1" VerticalAlignment="Bottom" Margin="10,0"
+                    Background="Transparent"/>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ Border#Bd">
+      <Setter Property="Background" Value="{DynamicResource BgBrush}"/>
+    </Style>
+    <Style Selector="Button.nav.selected">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+    </Style>
+    <Style Selector="Button.nav.selected /template/ Border#Underline">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+    </Style>
+    <Style Selector="Button.nav Path, Button.icon Path.nav-icon">
+      <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}"/>
+      <Setter Property="Fill" Value="Transparent"/>
+      <Setter Property="StrokeThickness" Value="1.5"/>
+      <Setter Property="StrokeLineCap" Value="Round"/>
+      <Setter Property="StrokeJoin" Value="Round"/>
+      <Setter Property="Width" Value="16"/>
+      <Setter Property="Height" Value="16"/>
+      <Setter Property="Stretch" Value="Uniform"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+    </Style>
+    <Style Selector="Button.icon Path.nav-icon">
+      <Setter Property="Margin" Value="0"/>
+    </Style>
+    <Style Selector="Button.icon.header">
+      <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+    </Style>
+    <Style Selector="Button.icon.header.selected /template/ Border#Bd">
+      <Setter Property="Background" Value="{DynamicResource LineBrush}"/>
+    </Style>
+    <Style Selector="Button.icon.header.selected">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+    </Style>
+    <!-- Cards and wells (21st / shadcn-style surfaces) -->
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="20"/>
+      <Setter Property="BoxShadow" Value="0 1 2 0 #0F000000, 0 18 40 -24 #40000000"/>
+    </Style>
+    <Style Selector="Border.well">
+      <Setter Property="Background" Value="{DynamicResource WellBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="14"/>
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+      <Setter Property="Margin" Value="2,0,0,6"/>
+    </Style>
+
+    <!-- Round icon buttons beside the main Start button (Reset, Stop) -->
+    <Style Selector="Button.round">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource WellBrush}"/>
+      <Setter Property="Width" Value="46"/>
+      <Setter Property="Height" Value="46"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Bd" CornerRadius="23" Background="{TemplateBinding Background}"
+                  BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+            <ContentPresenter Name="Presenter" Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.round:pointerover /template/ Border#Bd">
+      <Setter Property="Background" Value="{DynamicResource LineBrush}"/>
+    </Style>
+    <Style Selector="Button.round:disabled /template/ Border#Bd">
+      <Setter Property="Opacity" Value="0.4"/>
+    </Style>
+    <Style Selector="Button.round Path, Button.pill Path.glyph">
+      <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}"/>
+      <Setter Property="Fill" Value="Transparent"/>
+      <Setter Property="StrokeThickness" Value="1.8"/>
+      <Setter Property="StrokeLineCap" Value="Round"/>
+      <Setter Property="StrokeJoin" Value="Round"/>
+      <Setter Property="Width" Value="17"/>
+      <Setter Property="Height" Value="17"/>
+      <Setter Property="Stretch" Value="Uniform"/>
+    </Style>
+    <Style Selector="Button.round.stop">
+      <Setter Property="Foreground" Value="{DynamicResource StopBrush}"/>
+    </Style>
   </Application.Styles>
 </Application>

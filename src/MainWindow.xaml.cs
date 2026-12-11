@@ -111,14 +111,30 @@ public partial class MainWindow : Window
         var t = _engine.Elapsed;
         TimeMain.Text = StopwatchEngine.FormatMain(t);
         TimeFraction.Text = StopwatchEngine.FormatFraction(t);
+        Dial.Show(t);
         _card.UpdateTime(t);
+        if (HeaderTimer.Visibility == Visibility.Visible) HeaderTime.Text = StopwatchEngine.FormatMain(t);
         AchievementTick();
     }
+
+    /// <summary>The running time in the header, shown while you're on another tab.</summary>
+    private void RefreshHeaderTimer()
+    {
+        var s = _engine.State;
+        bool show = TimerView.Visibility != Visibility.Visible && s is StopwatchState.Running or StopwatchState.Paused;
+        HeaderTimer.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        HeaderDot.SetResourceReference(Shape.FillProperty, s == StopwatchState.Running ? "AccentBrush" : "SubTextBrush");
+        HeaderTime.Text = StopwatchEngine.FormatMain(_engine.Elapsed);
+    }
+
+    private void OnHeaderTimer(object sender, RoutedEventArgs e) => ShowTab(TimerTab);
 
     private void RefreshState()
     {
         var s = _engine.State;
-        StartBtn.Content = s == StopwatchState.Paused ? "Resume" : s == StopwatchState.Stopped ? "New" : "Start";
+        StartText.Text = s == StopwatchState.Paused ? "Resume" : s == StopwatchState.Stopped ? "New" : "Start";
+        StartBtn.Visibility = s != StopwatchState.Running ? Visibility.Visible : Visibility.Collapsed;
+        PauseBtn.Visibility = s == StopwatchState.Running ? Visibility.Visible : Visibility.Collapsed;
         StartBtn.IsEnabled = s != StopwatchState.Running;
         PauseBtn.IsEnabled = s == StopwatchState.Running;
         StopBtn.IsEnabled = s is StopwatchState.Running or StopwatchState.Paused;
@@ -126,10 +142,10 @@ public partial class MainWindow : Window
 
         StatusText.Text = s switch
         {
-            StopwatchState.Running => "Running",
-            StopwatchState.Paused => "Paused",
-            StopwatchState.Stopped => "Stopped · final time",
-            _ => "Ready",
+            StopwatchState.Running => "RUNNING",
+            StopwatchState.Paused => "PAUSED",
+            StopwatchState.Stopped => "FINAL TIME",
+            _ => "READY",
         };
         StatusDot.SetResourceReference(Shape.FillProperty, s switch
         {
@@ -137,6 +153,7 @@ public partial class MainWindow : Window
             StopwatchState.Stopped => "StopBrush",
             _ => "SubTextBrush",
         });
+        RefreshHeaderTimer();
         RefreshTime();
         _card.UpdateState(s);
     }
@@ -154,19 +171,10 @@ public partial class MainWindow : Window
         AchievementsView.Visibility = tab == AchievementsTab ? Visibility.Visible : Visibility.Collapsed;
         SettingsView.Visibility = tab == SettingsTab ? Visibility.Visible : Visibility.Collapsed;
         if (tab == AchievementsTab) RenderAchievements();
+        // The header styles show the selected tab (underline / highlighted icon) from its Tag.
         foreach (var b in new[] { TimerTab, HistoryTab, AchievementsTab, SettingsTab })
-        {
-            if (b == tab)
-            {
-                b.SetResourceReference(BackgroundProperty, "AccentBrush");
-                b.SetResourceReference(ForegroundProperty, "OnAccentBrush");
-            }
-            else
-            {
-                b.ClearValue(BackgroundProperty);   // back to the style: transparent, muted text
-                b.ClearValue(ForegroundProperty);
-            }
-        }
+            b.Tag = b == tab ? "selected" : null;
+        RefreshHeaderTimer();
         // Take focus out of any text box so Space / S / R work on the new tab.
         Keyboard.ClearFocus();
         FocusManager.SetFocusedElement(this, this);
@@ -312,7 +320,7 @@ public partial class MainWindow : Window
         SavedTitlesPanel.Children.Clear();
         if (_settings.SavedTitles.Count == 0)
         {
-            var empty = new TextBlock { Text = "No saved titles yet.", FontSize = 13, Margin = new Thickness(2, 4, 2, 0) };
+            var empty = new TextBlock { Text = "No saved titles yet.", FontSize = 13, Margin = new Thickness(14, 10, 14, 10) };
             empty.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
             SavedTitlesPanel.Children.Add(empty);
         }
@@ -338,12 +346,12 @@ public partial class MainWindow : Window
             dock.Children.Add(text);
             var row = new Border
             {
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(14, 5, 5, 5),
-                Margin = new Thickness(0, 0, 0, 6),
+                Padding = new Thickness(14, 7, 7, 7),
+                // Rows share one bordered list; a hairline divides each from the one above.
+                BorderThickness = new Thickness(0, SavedTitlesPanel.Children.Count == 0 ? 0 : 1, 0, 0),
                 Child = dock,
             };
-            row.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            row.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
             SavedTitlesPanel.Children.Add(row);
         }
         UpdateSaveTitleButton();

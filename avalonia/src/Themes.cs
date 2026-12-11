@@ -57,8 +57,14 @@ public static class Themes
         r["OnAccentBrush"] = Brush(t.OnAccent);
         r["LineBrush"] = Brush(t.Line);
         r["StopBrush"] = Brush(t.Stop);
+        // Softer tints for wells (input fields, chart backgrounds) and selected chips.
+        r["WellBrush"] = Brush(Tint(t.Text, 0x0F));
+        r["AccentSoftBrush"] = Brush(Tint(t.Accent, 0x26));
         app.RequestedThemeVariant = t.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
     }
+
+    /// <summary>"#RRGGBB" with the given alpha, as "#AARRGGBB".</summary>
+    public static string Tint(string hex, int alpha) => $"#{alpha:X2}{hex.TrimStart('#')}";
 
     public static IBrush Brush(string hex) => new SolidColorBrush(Color.Parse(hex)).ToImmutable();
 
