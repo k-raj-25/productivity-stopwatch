@@ -133,6 +133,7 @@ public partial class MainWindow : Window
         var t = _engine.Elapsed;
         TimeMain.Text = StopwatchEngine.FormatMain(t);
         TimeFraction.Text = StopwatchEngine.FormatFraction(t);
+        Dial.Show(t);
         _card.UpdateTime(t);
         if (HeaderTimer.IsVisible) HeaderTime.Text = StopwatchEngine.FormatMain(t);
         AchievementTick();
@@ -150,7 +151,9 @@ public partial class MainWindow : Window
     private void RefreshState()
     {
         var s = _engine.State;
-        StartBtn.Content = s == StopwatchState.Paused ? "Resume" : s == StopwatchState.Stopped ? "New" : "Start";
+        StartText.Text = s == StopwatchState.Paused ? "Resume" : s == StopwatchState.Stopped ? "New" : "Start";
+        StartBtn.IsVisible = s != StopwatchState.Running;
+        PauseBtn.IsVisible = s == StopwatchState.Running;
         StartBtn.IsEnabled = s != StopwatchState.Running;
         PauseBtn.IsEnabled = s == StopwatchState.Running;
         StopBtn.IsEnabled = s is StopwatchState.Running or StopwatchState.Paused;
@@ -158,10 +161,10 @@ public partial class MainWindow : Window
 
         StatusText.Text = s switch
         {
-            StopwatchState.Running => "Running",
-            StopwatchState.Paused => "Paused",
-            StopwatchState.Stopped => "Stopped · final time",
-            _ => "Ready",
+            StopwatchState.Running => "RUNNING",
+            StopwatchState.Paused => "PAUSED",
+            StopwatchState.Stopped => "FINAL TIME",
+            _ => "READY",
         };
         StatusDot.SetRes(Shape.FillProperty, StatusBrushKey(s));
         RefreshHeaderTimer();
@@ -317,7 +320,7 @@ public partial class MainWindow : Window
         SavedTitlesPanel.Children.Clear();
         if (_settings.SavedTitles.Count == 0)
         {
-            var empty = new TextBlock { Text = "No saved titles yet.", FontSize = 13, Margin = new Thickness(2, 4, 2, 0) };
+            var empty = new TextBlock { Text = "No saved titles yet.", FontSize = 13, Margin = new Thickness(14, 10, 14, 10) };
             empty.SetRes(TextBlock.ForegroundProperty, "SubTextBrush");
             SavedTitlesPanel.Children.Add(empty);
         }
@@ -344,12 +347,12 @@ public partial class MainWindow : Window
             dock.Children.Add(text);
             var row = new Border
             {
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(14, 5, 5, 5),
-                Margin = new Thickness(0, 0, 0, 6),
+                Padding = new Thickness(14, 7, 7, 7),
+                // Rows share one bordered list; a hairline divides each from the one above.
+                BorderThickness = new Thickness(0, SavedTitlesPanel.Children.Count == 0 ? 0 : 1, 0, 0),
                 Child = dock,
             };
-            row.SetRes(Border.BackgroundProperty, "SurfaceBrush");
+            row.SetRes(Border.BorderBrushProperty, "LineBrush");
             SavedTitlesPanel.Children.Add(row);
         }
         UpdateSaveTitleButton();

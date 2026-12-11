@@ -89,50 +89,109 @@
       </DockPanel>
     </Border>
 
-    <!-- ===== Timer ===== -->
-    <Grid x:Name="TimerView" Grid.Row="2" Margin="32,24,32,20" MaxWidth="600">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="*"/>
-        <RowDefinition Height="Auto"/>
-      </Grid.RowDefinitions>
+    <!-- ===== Timer: the dial on the left, the task, session and your week on the right ===== -->
+    <Grid x:Name="TimerView" Grid.Row="2" Margin="28,22,28,20" MaxWidth="920">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="1.05*"/>
+        <ColumnDefinition Width="20"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <!-- Left: the dial and the controls -->
+      <Border Style="{StaticResource Card}" Padding="24,20">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <Grid Width="250" Height="250" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <local:TimerDial x:Name="Dial"/>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Ellipse x:Name="StatusDot" Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center"
+                         Fill="{DynamicResource SubTextBrush}"/>
+                <TextBlock x:Name="StatusText" Text="READY" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                <TextBlock x:Name="TimeMain" Text="00:00:00" FontFamily="{StaticResource DisplayFont}"
+                           FontSize="38" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"
+                           Typography.NumeralAlignment="Tabular"/>
+                <TextBlock x:Name="TimeFraction" Text=".00" FontFamily="{StaticResource DisplayFont}"
+                           FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}"
+                           Typography.NumeralAlignment="Tabular" VerticalAlignment="Bottom" Margin="2,0,0,6"/>
+              </StackPanel>
+              <TextBlock x:Name="DialSession" FontSize="12.5" FontWeight="SemiBold" Margin="0,6,0,0"
+                         HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
+            </StackPanel>
+          </Grid>
 
-      <StackPanel Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Stretch">
-        <!-- Task title: type a new one, or pick a saved one from the dropdown -->
-        <Border x:Name="TaskBorder" CornerRadius="12" Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Margin="0,0,0,22" Height="48">
+          <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+            <Button x:Name="ResetBtn" Style="{StaticResource RoundButton}" ToolTip="Reset (R)" Click="OnReset">
+              <Path Style="{StaticResource GlyphPath}" Data="M3,9 A6,6 0 1 0 5,4.5 M3,1.5 L3,5 L6.5,5"/>
+            </Button>
+            <Button x:Name="StartBtn" Style="{StaticResource AccentButton}" Click="OnStart" Margin="12,0" MinWidth="150" Height="48">
+              <StackPanel Orientation="Horizontal">
+                <Path Width="13" Height="15" Margin="0,0,9,0" Stretch="Uniform" Data="M1,1 L12,7.5 L1,14 Z"
+                      Fill="{DynamicResource OnAccentBrush}"/>
+                <TextBlock x:Name="StartText" Text="Start" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="PauseBtn" Style="{StaticResource AccentButton}" Click="OnPause" Margin="12,0" MinWidth="150" Height="48"
+                    Visibility="Collapsed">
+              <StackPanel Orientation="Horizontal">
+                <Path Width="12" Height="14" Margin="0,0,9,0" Stretch="Uniform" Data="M2,1 V13 M10,1 V13"
+                      StrokeThickness="2.6" Stroke="{DynamicResource OnAccentBrush}"/>
+                <TextBlock Text="Pause" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="StopBtn" Style="{StaticResource RoundButton}" ToolTip="Stop and save (S)" Click="OnStop">
+              <Path Width="14" Height="14" Stretch="Uniform" Data="M2,2 H12 V12 H2 Z" Fill="{DynamicResource StopBrush}"/>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Right: what you're doing and how your week is going -->
+      <StackPanel Grid.Column="2" VerticalAlignment="Center">
+        <TextBlock Text="Today" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+        <TextBlock x:Name="TodaySummary" FontSize="13" Margin="0,2,0,16" Foreground="{DynamicResource SubTextBrush}"/>
+
+        <TextBlock Style="{StaticResource FieldLabel}" Text="What are you working on?"/>
+        <Border x:Name="TaskBorder" Style="{StaticResource Well}" Height="44" Margin="0,0,0,14">
           <Grid>
             <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="TaskPlaceholder" Text="What are you working on? (optional)" FontSize="15"
-                       Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="14,0"
+            <Path Width="16" Height="16" Margin="14,0,0,0" Stretch="Uniform" StrokeThickness="1.6"
+                  Stroke="{DynamicResource AccentBrush}" VerticalAlignment="Center"
+                  Data="M1,8 A7,7 0 1 1 15,8 A7,7 0 1 1 1,8 M4.5,8 A3.5,3.5 0 1 1 11.5,8 A3.5,3.5 0 1 1 4.5,8 M7.6,8 A0.4,0.4 0 1 1 8.4,8 A0.4,0.4 0 1 1 7.6,8"/>
+            <TextBlock x:Name="TaskPlaceholder" Grid.Column="1" Text="Name the task (optional)" FontSize="14"
+                       Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="12,0"
                        IsHitTestVisible="False"/>
-            <TextBox x:Name="TaskBox" FontSize="15" Background="Transparent" BorderThickness="0"
+            <TextBox x:Name="TaskBox" Grid.Column="1" FontSize="14" Background="Transparent" BorderThickness="0"
                      Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}"
-                     VerticalContentAlignment="Center" Padding="10,0" MaxLength="80"
+                     VerticalContentAlignment="Center" Padding="8,0" MaxLength="80"
                      TextChanged="OnTaskChanged" KeyDown="OnTaskKeyDown"/>
-            <Button x:Name="SessionBtn" Grid.Column="1" Style="{StaticResource LinkButton}" Padding="6,0" Margin="0,0,2,0"
-                    ToolTip="Session: tag this run to earn its achievements" Click="OnSessionBtn">
-              <StackPanel Orientation="Horizontal">
-                <ContentControl x:Name="SessionChipHost" VerticalAlignment="Center" Focusable="False"/>
-                <Path Width="8" Height="5" Margin="5,0,0,0" Stretch="Uniform" Stroke="{DynamicResource SubTextBrush}"
-                      StrokeThickness="1.4" Data="M0,0 L4,4 L8,0" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
             <Button x:Name="SaveTitleBtn" Grid.Column="2" Content="Save" Style="{StaticResource LinkButton}"
                     ToolTip="Save this title so you can pick it from the list later" Click="OnSaveTitle"/>
             <Button x:Name="TitleDropBtn" Grid.Column="3" Content="&#xE70D;" Style="{StaticResource IconButton}"
-                    Margin="0,0,5,0" ToolTip="Saved titles" Click="OnTitleDrop"
+                    Margin="0,0,6,0" ToolTip="Saved titles" Click="OnTitleDrop"
                     Foreground="{DynamicResource SubTextBrush}"/>
           </Grid>
         </Border>
+
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Session"/>
+        <Button x:Name="SessionBtn" Style="{StaticResource FieldButton}" Margin="0,0,0,16"
+                ToolTip="Tag this run to earn its achievements" Click="OnSessionBtn">
+          <ContentControl x:Name="SessionChipHost" Focusable="False"/>
+        </Button>
         <Popup x:Name="SessionPopup" PlacementTarget="{Binding ElementName=SessionBtn}" Placement="Bottom"
-               VerticalOffset="10" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
+               VerticalOffset="4" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
                Closed="OnSessionPopupClosed">
-          <Border CornerRadius="10" Padding="4" Width="250" MaxHeight="320"
+          <Border CornerRadius="12" Padding="4" Width="{Binding ActualWidth, ElementName=SessionBtn}" MaxHeight="320"
                   Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel x:Name="SessionList"/>
@@ -151,34 +210,24 @@
           </Border>
         </Popup>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-          <TextBlock x:Name="TimeMain" Text="00:00:00" FontFamily="{StaticResource DisplayFont}"
-                     FontSize="88" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"
-                     Typography.NumeralAlignment="Tabular"/>
-          <TextBlock x:Name="TimeFraction" Text=".00" FontFamily="{StaticResource DisplayFont}"
-                     FontSize="34" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}"
-                     Typography.NumeralAlignment="Tabular" VerticalAlignment="Bottom" Margin="4,0,0,17"/>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
-          <Ellipse x:Name="StatusDot" Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
-                   Fill="{DynamicResource SubTextBrush}"/>
-          <TextBlock x:Name="StatusText" Text="Ready" FontSize="13.5"
-                     Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-        </StackPanel>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,28,0,0">
-          <Button x:Name="StartBtn" Content="Start" Style="{StaticResource AccentButton}" Click="OnStart" Margin="6,0" MinWidth="120" Height="46"/>
-          <Button x:Name="PauseBtn" Content="Pause" Style="{StaticResource PillButton}" Click="OnPause" Margin="6,0" MinWidth="96" Height="46"/>
-          <Button x:Name="StopBtn" Content="Stop" Style="{StaticResource StopButton}" Click="OnStop" Margin="6,0" MinWidth="96" Height="46"/>
-          <Button x:Name="ResetBtn" Content="Reset" Style="{StaticResource PillButton}" Click="OnReset" Margin="6,0" MinWidth="96" Height="46"/>
-        </StackPanel>
+        <!-- This week -->
+        <Border Style="{StaticResource Card}" Padding="16,14" CornerRadius="18" Margin="0,0,0,12">
+          <StackPanel>
+            <DockPanel Margin="0,0,0,10">
+              <TextBlock x:Name="WeekTotalText" DockPanel.Dock="Right" FontSize="12.5" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}"/>
+              <TextBlock Text="This week" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}"/>
+            </DockPanel>
+            <ContentControl x:Name="WeekChartHost" Focusable="False"/>
+          </StackPanel>
+        </Border>
+
+        <!-- Progress toward the current session's next badge -->
+        <Border Style="{StaticResource Well}" Padding="14,10">
+          <ContentControl x:Name="ProgressStrip" Focusable="False" HorizontalContentAlignment="Stretch"/>
+        </Border>
       </StackPanel>
-
-      <!-- Progress toward the current session's next badge -->
-      <Border Grid.Row="1" CornerRadius="12" Padding="16,12" Background="{DynamicResource SurfaceBrush}"
-              BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
-        <ContentControl x:Name="ProgressStrip" Focusable="False" HorizontalContentAlignment="Stretch"/>
-      </Border>
     </Grid>
 
     <!-- ===== History ===== -->
@@ -240,7 +289,10 @@
                         Click="OnAddTitle"/>
               </Grid>
             </Border>
-            <StackPanel x:Name="SavedTitlesPanel"/>
+            <Border CornerRadius="14" BorderThickness="1" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource LineBrush}" Margin="0,0,0,8" ClipToBounds="True">
+              <StackPanel x:Name="SavedTitlesPanel"/>
+            </Border>
           </StackPanel>
         </Grid>
         <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,0,0,22"/>
@@ -251,11 +303,14 @@
           </Grid.ColumnDefinitions>
           <StackPanel Margin="0,0,24,0">
             <TextBlock Text="Sessions" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
-            <TextBlock Text="Tag each timer run with a session to earn its badges. Pick one next to the title on the Timer tab." FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap"
+            <TextBlock Text="Tag each timer run with a session to earn its badges. Pick one on the Timer tab." FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap"
                        Foreground="{DynamicResource SubTextBrush}"/>
           </StackPanel>
           <StackPanel Grid.Column="1">
-            <StackPanel x:Name="SessionsPanel"/>
+            <Border CornerRadius="14" BorderThickness="1" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource LineBrush}" Margin="0,0,0,8" ClipToBounds="True">
+              <StackPanel x:Name="SessionsPanel"/>
+            </Border>
             <Border CornerRadius="10" Background="{DynamicResource SurfaceBrush}" Height="42" Margin="0,2,0,0"
                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
               <Grid>

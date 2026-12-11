@@ -39,6 +39,8 @@ public partial class MainWindow
         AddSessionBtn.Click += (_, _) => AddSession();
 
         RefreshSessionChip();
+        RenderToday();
+        _history.Changed += RenderToday;
         RenderSessionsSettings();
         RenderNewSessionSwatches();
         RenderAchievementToggles();
@@ -87,8 +89,6 @@ public partial class MainWindow
         var hint = AchievementUi.Text("Untagged time still counts toward overall badges.", 11.5, "SubTextBrush", wrap: true);
         hint.Margin = new Thickness(10, 2, 10, 6);
         SessionList.Children.Add(hint);
-        // Right-align the list with the session button.
-        SessionPopup.HorizontalOffset = SessionBtn.ActualWidth - 250;
         SessionPopup.IsOpen = true;
     }
 
@@ -143,6 +143,18 @@ public partial class MainWindow
         var s = SessionCatalog.Find(_settings.CurrentSession);
         SessionChipHost.Content = AchievementUi.Chip(s);
         _card.SetSession(s);
+        DialSession.Text = s?.Name ?? "No session";
+    }
+
+    /// <summary>"Today" heading and the week chart on the Timer tab.</summary>
+    private void RenderToday()
+    {
+        var today = _history.Sessions.Where(r => r.Start.Date == DateTime.Today).ToList();
+        TodaySummary.Text = today.Count == 0
+            ? "Nothing tracked yet today."
+            : $"{today.Count} {(today.Count == 1 ? "run" : "runs")} · {AchievementText.Hours(today.Sum(r => r.Seconds))}";
+        WeekTotalText.Text = WeekChart.WeekTotal(_history);
+        WeekChartHost.Content = WeekChart.Build(_history);
     }
 
     private string? LiveSession => _settings.CurrentSession;
@@ -280,10 +292,10 @@ public partial class MainWindow
         DockPanel.SetDock(ob, Dock.Left);
         var overall = new Border
         {
-            CornerRadius = new CornerRadius(14),
-            Padding = new Thickness(16, 14, 16, 14),
+            CornerRadius = new CornerRadius(20),
+            Padding = new Thickness(20, 18, 20, 18),
             BorderThickness = new Thickness(1),
-            Margin = new Thickness(0, 0, 0, 14),
+            Margin = new Thickness(0, 0, 0, 20),
             Child = new DockPanel { Children = { ob, words } },
         };
         overall.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
@@ -298,7 +310,22 @@ public partial class MainWindow
         var rows = SessionCatalog.All
             .Select(s => (s, p: _ach.ProgressFor(s.Id, LiveSession, live)))
             .OrderByDescending(x => x.p.Seconds);
-        foreach (var (s, p) in rows) AchievementsPanel.Children.Add(AchievementRow(s, p));
+        // All sessions in one card, divided by hairlines.
+        var list = new StackPanel();
+        foreach (var (s, p) in rows)
+        {
+            if (list.Children.Count > 0)
+            {
+                var rule = new Border { Height = 1, Margin = new Thickness(70, 0, 0, 0) };
+                rule.SetResourceReference(Border.BackgroundProperty, "LineBrush");
+                list.Children.Add(rule);
+            }
+            list.Children.Add(AchievementRow(s, p));
+        }
+        var listCard = new Border { CornerRadius = new CornerRadius(20), BorderThickness = new Thickness(1), Child = list };
+        listCard.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        listCard.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        AchievementsPanel.Children.Add(listCard);
 
         var note = AchievementUi.Text(
             "Badges are kept once earned, even if you delete sessions from History. Time from before sessions existed counts toward overall badges.",
@@ -344,12 +371,9 @@ public partial class MainWindow
         };
         var row = new Border
         {
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(14, 10, 14, 10),
-            Margin = new Thickness(0, 0, 0, 6),
+            Padding = new Thickness(18, 14, 18, 14),
             Child = new DockPanel { Children = { badge, col } },
         };
-        row.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
         return row;
     }
 
@@ -381,12 +405,12 @@ public partial class MainWindow
 
             var row = new Border
             {
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(12, 5, 5, 5),
-                Margin = new Thickness(0, 0, 0, 6),
+                Padding = new Thickness(12, 7, 7, 7),
+                // Rows share one bordered list; a hairline divides each from the one above.
+                BorderThickness = new Thickness(0, SessionsPanel.Children.Count == 0 ? 0 : 1, 0, 0),
                 Child = new DockPanel { Children = { del, badge, text } },
             };
-            row.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            row.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
             SessionsPanel.Children.Add(row);
         }
     }

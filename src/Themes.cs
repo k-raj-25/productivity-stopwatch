@@ -46,6 +46,9 @@ public static class Themes
         r["OnAccentBrush"] = Brush(t.OnAccent);
         r["LineBrush"] = Brush(t.Line);
         r["StopBrush"] = Brush(t.Stop);
+        // Softer tints for wells (input fields, chart backgrounds) and selected chips.
+        r["WellBrush"] = Brush(Tint(t.Text, 0x0F));
+        r["AccentSoftBrush"] = Brush(Tint(t.Accent, 0x26));
     }
 
     public static Theme Current { get; private set; } = Default;
@@ -61,6 +64,9 @@ public static class Themes
         int dark = Current.IsDark ? 1 : 0;
         DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int)); // DWMWA_USE_IMMERSIVE_DARK_MODE
     }
+
+    /// <summary>"#RRGGBB" with the given alpha, as "#AARRGGBB".</summary>
+    public static string Tint(string hex, int alpha) => $"#{alpha:X2}{hex.TrimStart('#')}";
 
     public static SolidColorBrush Brush(string hex)
     {

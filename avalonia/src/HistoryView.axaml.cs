@@ -58,7 +58,21 @@ public partial class HistoryView : UserControl
             header.Children.Add(Text(DayLabel(day.Key), 12, "SubTextBrush", bold: true));
             ListPanel.Children.Add(header);
 
-            foreach (var s in day) ListPanel.Children.Add(Row(s));
+            // One card per day, rows divided by hairlines (list style from 21st/shadcn).
+            var rows = new StackPanel();
+            foreach (var s in day)
+            {
+                if (rows.Children.Count > 0)
+                {
+                    var rule = new Border { Height = 1, Margin = new Thickness(64, 0, 0, 0) };
+                    rule.SetRes(Border.BackgroundProperty, "LineBrush");
+                    rows.Children.Add(rule);
+                }
+                rows.Children.Add(Row(s));
+            }
+            var group = new Border { Classes = { "card" }, CornerRadius = new CornerRadius(16), Margin = new Thickness(0, 0, 0, 4), Child = rows };
+            group.BoxShadow = default;
+            ListPanel.Children.Add(group);
         }
     }
 
@@ -96,20 +110,35 @@ public partial class HistoryView : UserControl
         if (SessionCatalog.Find(s.SessionType) is { } st) when.Children.Add(AchievementUi.Chip(st));
         left.Children.Add(when);
 
-        var dock = new DockPanel();
+        // Leading tile: the session's badge, or a plain clock for untagged runs.
+        var st2 = SessionCatalog.Find(s.SessionType);
+        var tile = new Border
+        {
+            Width = 36,
+            Height = 36,
+            CornerRadius = new CornerRadius(10),
+            Margin = new Thickness(0, 0, 14, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = st2 is null
+                ? new Avalonia.Controls.Shapes.Path
+                {
+                    Width = 16, Height = 16, Stretch = Stretch.Uniform, StrokeThickness = 1.5, Fill = Brushes.Transparent,
+                    Data = Geometry.Parse("M2,9.5 A6,6 0 1 1 14,9.5 A6,6 0 1 1 2,9.5 M8,9.5 L8,6.5 M6,1 L10,1"),
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                }
+                : AchievementUi.Badge(st2.Glyph, st2.Color, 1, false, 24),
+        };
+        if (st2 is null) ((Avalonia.Controls.Shapes.Path)tile.Child).SetRes(Shape.StrokeProperty, "SubTextBrush");
+        tile.Background = st2 is null ? null : Themes.Brush(Themes.Tint(st2.Color, 0x1F));
+        if (st2 is null) tile.SetRes(Border.BackgroundProperty, "WellBrush");
+        DockPanel.SetDock(tile, Dock.Left);
+
+        var dock = new DockPanel { Margin = new Thickness(14, 11, 8, 11) };
+        dock.Children.Add(tile);
         dock.Children.Add(del);
         dock.Children.Add(dur);
         dock.Children.Add(left);
-
-        var card = new Border
-        {
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(14, 10, 8, 10),
-            Margin = new Thickness(0, 0, 0, 6),
-            Child = dock,
-        };
-        card.SetRes(Border.BackgroundProperty, "SurfaceBrush");
-        return card;
+        return dock;
     }
 
     private static TimeSpan Sum(IEnumerable<SessionRecord> s) => TimeSpan.FromSeconds(s.Sum(x => x.Seconds));
