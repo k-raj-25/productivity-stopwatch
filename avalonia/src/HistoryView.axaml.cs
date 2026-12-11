@@ -91,7 +91,10 @@ public partial class HistoryView : UserControl
         var title = Text(s.Task ?? "Untitled session", 14, s.Task is null ? "SubTextBrush" : "TextBrush");
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         left.Children.Add(title);
-        left.Children.Add(Text($"{s.Start:t} – {s.End:t}", 12, "SubTextBrush"));
+        var when = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        when.Children.Add(Text($"{s.Start:t} – {s.End:t}", 12, "SubTextBrush"));
+        if (SessionCatalog.Find(s.SessionType) is { } st) when.Children.Add(AchievementUi.Chip(st));
+        left.Children.Add(when);
 
         var dock = new DockPanel();
         dock.Children.Add(del);

@@ -39,6 +39,7 @@ public partial class MainWindow : Window
         _card = new MiniCard(_engine, settings, RestoreFromCard, () => Close());
         BuildSwatches();
         HistoryPage.Init(_history, (msg, yes) => AskInline(msg, yes));
+        InitAchievements();
         AskYes.Click += (_, _) => FinishAsk(true);
         AskNo.Click += (_, _) => FinishAsk(false);
         TaskBox.Text = settings.TaskTitle ?? "";
@@ -52,6 +53,7 @@ public partial class MainWindow : Window
         ResetBtn.Click += (_, _) => _engine.Reset();
         TimerTab.Click += (_, _) => ShowTab(TimerTab);
         HistoryTab.Click += (_, _) => ShowTab(HistoryTab);
+        AchievementsTab.Click += (_, _) => ShowTab(AchievementsTab);
         SettingsTab.Click += (_, _) => ShowTab(SettingsTab);
         TaskBox.TextChanged += (_, _) => OnTaskChanged();
         TaskBox.KeyDown += OnTaskKeyDown;
@@ -66,7 +68,7 @@ public partial class MainWindow : Window
         Root.PointerPressed += (_, _) => Root.Focus();
 
         _engine.StateChanged += RefreshState;
-        _engine.SessionEnded += (start, duration) => _history.Add(_settings.TaskTitle, start, duration);
+        _engine.SessionEnded += (start, duration) => _history.Add(_settings.TaskTitle, _settings.CurrentSession, start, duration);
         _tick = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Render, (_, _) => RefreshTime());
         _tick.Start();
 
@@ -78,7 +80,7 @@ public partial class MainWindow : Window
         Deactivated += (_, _) => { _focusCheck.Stop(); _focusCheck.Start(); };
         PositionChanged += (_, _) => RememberPosition();
         Closing += (_, _) => { _focusCheck.Stop(); SaveBeforeExit(); };
-        Closed += (_, _) => { _settings.Save(); _card.Close(); };
+        Closed += (_, _) => { _settings.Save(); _card.Close(); _achCard.Close(); };
 
         RefreshState();
     }
@@ -113,7 +115,8 @@ public partial class MainWindow : Window
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape && TitlePopup.IsOpen) { TitlePopup.IsOpen = false; e.Handled = true; return; }
-        if (TaskBox.IsKeyboardFocusWithin || NewTitleBox.IsKeyboardFocusWithin) return; // let the user type freely
+        if (e.Key == Key.Escape && SessionPopup.IsOpen) { SessionPopup.IsOpen = false; e.Handled = true; return; }
+        if (TaskBox.IsKeyboardFocusWithin || NewTitleBox.IsKeyboardFocusWithin || NewSessionBox.IsKeyboardFocusWithin) return; // let the user type freely
         if (e.KeyModifiers != KeyModifiers.None) return; // leave Cmd/Ctrl/Alt shortcuts to the system
         switch (e.Key)
         {
@@ -130,6 +133,7 @@ public partial class MainWindow : Window
         TimeMain.Text = StopwatchEngine.FormatMain(t);
         TimeFraction.Text = StopwatchEngine.FormatFraction(t);
         _card.UpdateTime(t);
+        AchievementTick();
     }
 
     private void RefreshState()
@@ -164,11 +168,14 @@ public partial class MainWindow : Window
     private void ShowTab(Button tab)
     {
         TitlePopup.IsOpen = false;
+        SessionPopup.IsOpen = false;
         if (_ask != null) FinishAsk(false);   // a question belongs to the tab it was asked on
         TimerView.IsVisible = tab == TimerTab;
         HistoryPage.IsVisible = tab == HistoryTab;
+        AchievementsView.IsVisible = tab == AchievementsTab;
         SettingsView.IsVisible = tab == SettingsTab;
-        foreach (var b in new[] { TimerTab, HistoryTab, SettingsTab })
+        if (tab == AchievementsTab) RenderAchievements();
+        foreach (var b in new[] { TimerTab, HistoryTab, AchievementsTab, SettingsTab })
             b.Classes.Set("selected", b == tab);
         Root.Focus();   // so Space / S / R work on the new tab
     }
@@ -235,6 +242,8 @@ public partial class MainWindow : Window
         TitlePopup.IsOpen = false;
         TaskBox.Text = title;
         _settings.TaskTitle = title;   // set directly: the TextChanged handler may run after Save below
+        if (_settings.TitleSessions.TryGetValue(title, out var session) && SessionCatalog.Find(session) is not null)
+            SetSession(session);
         Root.Focus();
         _settings.Save();
     }
@@ -246,6 +255,7 @@ public partial class MainWindow : Window
         if (!IsSaved(title))
         {
             _settings.SavedTitles.Add(title);
+            if (_settings.CurrentSession is { } session) _settings.TitleSessions[title] = session;
             _settings.Save();
         }
         RefreshSavedTitles();
@@ -254,6 +264,7 @@ public partial class MainWindow : Window
     private void RemoveSavedTitle(string title)
     {
         _settings.SavedTitles.Remove(title);
+        _settings.TitleSessions.Remove(title);
         _settings.Save();
         RefreshSavedTitles();
     }

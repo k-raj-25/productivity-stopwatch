@@ -109,6 +109,12 @@ public partial class MiniCard : Window
         TaskText.IsVisible = !string.IsNullOrEmpty(title);
     }
 
+    public void SetSession(SessionType? session)
+    {
+        SessionChip.Children.Clear();
+        if (session is not null) SessionChip.Children.Add(AchievementUi.Chip(session));
+    }
+
     public void UpdateTime(TimeSpan t)
     {
         if (IsVisible) TimeText.Text = StopwatchEngine.FormatMain(t);
@@ -121,6 +127,29 @@ public partial class MiniCard : Window
         PauseIcon.IsVisible = running;
         StatusDot.SetRes(Shape.FillProperty, MainWindow.StatusBrushKey(s));
     }
+
+    /// <summary>Shows "8 min to Work 25 h" with the badge and a bar, or hides the row (next = null).</summary>
+    public void SetNudge(Unlock? next, double fraction, string text)
+    {
+        if (next is null)
+        {
+            NudgeRow.IsVisible = false;
+            _nudgeKey = null;
+            return;
+        }
+        var key = $"{next.Key}/{next.Tier}";
+        if (key != _nudgeKey)
+        {
+            NudgeBadge.Children.Clear();
+            NudgeBadge.Children.Add(AchievementUi.Badge(next.Key, next.Tier, 20));
+            _nudgeKey = key;
+        }
+        NudgeBar.Children.Clear();
+        NudgeBar.Children.Add(AchievementUi.Bar(fraction, AchievementText.Color(next.Key), 4));
+        NudgeText.Text = text;
+        NudgeRow.IsVisible = true;
+    }
+    private string? _nudgeKey;
 
     private void OnCardPointerPressed(object? sender, PointerPressedEventArgs e)
     {

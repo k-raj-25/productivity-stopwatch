@@ -66,6 +66,30 @@ public partial class MiniCard : Window
         TaskText.Visibility = string.IsNullOrEmpty(title) ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    public void SetSession(SessionType? session) =>
+        SessionChip.Content = session is null ? null : AchievementUi.Chip(session);
+
+    /// <summary>Shows "8 min to Work 25 h" with the badge and a bar, or hides the row (next = null).</summary>
+    public void SetNudge(Unlock? next, double fraction, string text)
+    {
+        if (next is null)
+        {
+            NudgeRow.Visibility = Visibility.Collapsed;
+            _nudgeKey = null;
+            return;
+        }
+        var key = $"{next.Key}/{next.Tier}";
+        if (key != _nudgeKey)
+        {
+            NudgeBadge.Content = AchievementUi.Badge(next.Key, next.Tier, 20);
+            _nudgeKey = key;
+        }
+        NudgeBar.Content = AchievementUi.Bar(fraction, AchievementText.Color(next.Key), 4);
+        NudgeText.Text = text;
+        NudgeRow.Visibility = Visibility.Visible;
+    }
+    private string? _nudgeKey;
+
     public void UpdateTime(TimeSpan t)
     {
         if (IsVisible) TimeText.Text = StopwatchEngine.FormatMain(t);
