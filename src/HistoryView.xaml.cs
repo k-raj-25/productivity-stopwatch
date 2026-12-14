@@ -9,6 +9,8 @@ namespace ProductivityStopwatch;
 public partial class HistoryView : UserControl
 {
     private History _history = new();
+    private const int RecentDays = 30;
+    private bool _showAll;
     private Func<string, string, Task<bool>> _confirm = (_, _) => Task.FromResult(false);
 
     public HistoryView()
@@ -42,7 +44,10 @@ public partial class HistoryView : UserControl
             return;
         }
 
-        foreach (var day in all.OrderByDescending(s => s.Start).GroupBy(s => s.Start.Date))
+        // Drawing every row ever saved gets slow after months of use: show recent days, the rest on request.
+        var from = _showAll ? DateTime.MinValue : today.AddDays(-RecentDays);
+        var older = all.Count(s => s.Start.Date < from);
+        foreach (var day in all.Where(s => s.Start.Date >= from).OrderByDescending(s => s.Start).GroupBy(s => s.Start.Date))
         {
             var header = new DockPanel { Margin = new Thickness(2, 12, 2, 6) };
             var total = Text(History.FormatDuration(Sum(day)), 12, "SubTextBrush");
@@ -72,6 +77,13 @@ public partial class HistoryView : UserControl
             };
             ListPanel.Children.Add(group);
         }
+        if (older > 0)
+        {
+            var text = $"Show {older} older {(older == 1 ? "session" : "sessions")}";
+            var more = new Button { Content = text, Style = (Style)FindResource("PillButton"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 4) };
+            more.Click += (_, _) => { _showAll = true; Render(); };
+            ListPanel.Children.Add(more);
+        }
     }
 
     private UIElement Row(SessionRecord s)
@@ -85,7 +97,11 @@ public partial class HistoryView : UserControl
             FontSize = 10,
         };
         del.SetResourceReference(ForegroundProperty, "SubTextBrush");
-        del.Click += (_, _) => _history.Remove(s);
+        del.Click += async (_, _) =>
+        {
+            if (await _confirm($"Delete this {History.FormatDuration(s.Duration)} session? This can't be undone.", "Delete"))
+                _history.Remove(s);
+        };
         DockPanel.SetDock(del, Dock.Right);
 
         var dur = Text(History.FormatDuration(s.Duration), 15, "TextBrush", bold: true);

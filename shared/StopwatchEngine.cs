@@ -2,6 +2,8 @@ using System.Diagnostics;
 
 namespace ProductivityStopwatch;
 
+// Shared by the WPF app (src/) and the Avalonia app (avalonia/src/).
+
 public enum StopwatchState { Ready, Running, Paused, Stopped }
 
 public sealed class StopwatchEngine
@@ -16,6 +18,9 @@ public sealed class StopwatchEngine
     public event Action<DateTime, TimeSpan>? SessionEnded;
 
     private DateTime _sessionStart;
+
+    /// <summary>When the session in progress began.</summary>
+    public DateTime SessionStart => _sessionStart;
 
     /// <summary>Start from zero, resume after a pause, or begin a fresh session after Stop.</summary>
     public void Start()

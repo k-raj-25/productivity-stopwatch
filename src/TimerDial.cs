@@ -115,7 +115,7 @@ public static class WeekChart
                 ToolTip = $"{(isToday ? "Today" : days[i].ToString("dddd"))}: {AchievementText.Hours(totals[i])}",
             };
             bar.SetResourceReference(Border.BackgroundProperty, isToday ? "AccentBrush" : "LineBrush");
-            var label = AchievementUi.Text(isToday ? "Today" : days[i].ToString("ddd")[..2], 11, isToday ? "TextBrush" : "SubTextBrush", bold: true);
+            var label = AchievementUi.Text(isToday ? "Today" : ShortDay(days[i]), 11, isToday ? "TextBrush" : "SubTextBrush", bold: true);
             label.HorizontalAlignment = HorizontalAlignment.Center;
             label.Margin = new Thickness(0, 6, 0, 0);
             var col = new DockPanel { HorizontalAlignment = HorizontalAlignment.Center };
@@ -126,6 +126,13 @@ public static class WeekChart
             grid.Children.Add(col);
         }
         return grid;
+    }
+
+    /// <summary>"Mo", "Tu"... Some languages (Japanese, Korean) have one-letter day names, so never cut past the end.</summary>
+    public static string ShortDay(DateTime d)
+    {
+        var name = d.ToString("ddd");
+        return name.Length > 2 ? name[..2] : name;
     }
 
     /// <summary>"8 h 20 m this week" for the chart's heading.</summary>

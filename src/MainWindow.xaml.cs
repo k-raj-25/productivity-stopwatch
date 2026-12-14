@@ -440,6 +440,9 @@ public partial class MainWindow : Window
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
+    /// <summary>Someone opened the app again while it was already running.</summary>
+    public void BringToFront() => RestoreFromCard();
+
     private void RestoreFromCard()
     {
         _card.Hide();

@@ -10,7 +10,10 @@ Set-Location $root
 dotnet publish src -c Release -r win-x64 --self-contained true -p:Version=$Version -p:DebugType=none -o dist\publish
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
-if (-not (Get-Command vpk -ErrorAction SilentlyContinue)) { dotnet tool install -g vpk --version 1.2.161 }
+# The vpk tool must match the Velopack package the app is built with.
+$vpkVersion = ([xml](Get-Content src\ProductivityStopwatch.csproj)).Project.ItemGroup.PackageReference |
+  Where-Object Include -eq 'Velopack' | Select-Object -ExpandProperty Version
+if (-not (Get-Command vpk -ErrorAction SilentlyContinue)) { dotnet tool install -g vpk --version $vpkVersion }
 vpk pack --packId ProductivityStopwatch --packVersion $Version --packDir dist\publish `
   --mainExe ProductivityStopwatch.exe --packTitle "Productivity Stopwatch" `
   --packAuthors "Kamal Rajput" --icon src\Assets\app.ico -o Releases

@@ -19,6 +19,12 @@ A small Windows stopwatch (C# / WPF on .NET 8).
 
 The theme, task title, saved titles and card position are saved in `%APPDATA%\ProductivityStopwatch\settings.json`; the history is in `history.json` in the same folder. Set `PRODUCTIVITY_STOPWATCH_DATA` to another folder to keep test data separate.
 
+## Code layout
+- `src/`: the Windows app (WPF), which the Windows installer ships.
+- `avalonia/`: the same app in Avalonia, which ships on Mac.
+- `shared/`: the stopwatch, history and achievements logic, compiled into both apps. Change it once here.
+- `tests/`: tests for `shared/`. Run `dotnet test tests`; the release workflow runs them before every build.
+
 ## Release a new version
 Releases are built and published by GitHub Actions (`.github/workflows/release.yml`).
 
