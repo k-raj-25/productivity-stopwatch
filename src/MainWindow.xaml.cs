@@ -333,6 +333,7 @@ public partial class MainWindow : Window
                 ToolTip = "Remove this saved title",
                 FontSize = 10,
             };
+            System.Windows.Automation.AutomationProperties.SetName(del, "Remove this saved title");
             del.SetResourceReference(ForegroundProperty, "SubTextBrush");
             del.Click += (_, _) => RemoveSavedTitle(title);
             DockPanel.SetDock(del, Dock.Right);

@@ -96,6 +96,7 @@ public partial class HistoryView : UserControl
             Margin = new Thickness(6, 0, 0, 0),
             FontSize = 10,
         };
+        System.Windows.Automation.AutomationProperties.SetName(del, "Delete this session"); // screen readers
         del.SetResourceReference(ForegroundProperty, "SubTextBrush");
         del.Click += async (_, _) =>
         {
