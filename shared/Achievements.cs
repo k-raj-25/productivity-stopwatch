@@ -5,8 +5,7 @@ using System.Text.Json;
 
 namespace ProductivityStopwatch;
 
-// Session achievements: shared, UI-free logic. This file is identical in src/ (WPF) and avalonia/src/;
-// change both copies together.
+// Session achievements: shared, UI-free logic, compiled into both the WPF app (src/) and the Avalonia app.
 
 /// <summary>A kind of work a timer run is tagged with (Study, Work, ...). Stored in settings.json.</summary>
 public sealed class SessionType
@@ -49,7 +48,8 @@ public static class SessionCatalog
             if (char.IsLetterOrDigit(c)) sb.Append(c);
         var stem = sb.Length > 0 ? sb.ToString() : "session";
         var id = stem;
-        for (int n = 2; All.Any(s => s.Id == id); n++) id = stem + n;
+        // "overall" is taken: it's the key for the all-sessions total.
+        for (int n = 2; id == AchievementTracker.OverallKey || All.Any(s => s.Id == id); n++) id = stem + n;
         return id;
     }
 }
@@ -195,29 +195,13 @@ public sealed class AchievementTracker
 
     public int TotalEarned => Earned.Count;
 
-    private void Load()
-    {
-        try
-        {
-            if (File.Exists(FilePath))
-                Earned = JsonSerializer.Deserialize<List<EarnedBadge>>(File.ReadAllText(FilePath)) ?? new();
-        }
-        catch
-        {
-            try { File.Copy(FilePath, FilePath + ".bad", overwrite: true); } catch { }
-        }
-    }
+    private bool _readFailed;
+
+    private void Load() => Earned = JsonStore.Load<List<EarnedBadge>>(FilePath, out _readFailed) ?? new();
 
     private void Save()
     {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            var tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(Earned, new JsonSerializerOptions { WriteIndented = true }));
-            File.Move(tmp, FilePath, overwrite: true);
-        }
-        catch { /* never crash the timer over an achievements write */ }
+        if (!_readFailed) JsonStore.Save(FilePath, Earned);
     }
 }
 

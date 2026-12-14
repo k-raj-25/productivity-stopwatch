@@ -19,6 +19,8 @@ public partial class MainWindow
     private DispatcherTimer? _toastTimer;
     private DateTime _sessionPopupClosedAt;
     private DateTime _lastAchievementCheck;
+    private DateTime _lastLiveSave;
+    private DateTime _renderedDay;
     private string? _stripKey;
     private string _newSessionColor = SessionCatalog.Palette[0];
 
@@ -120,10 +122,17 @@ public partial class MainWindow
         return row;
     }
 
-    private void SetSession(string? id)
+    private async void SetSession(string? id)
     {
         SessionPopup.IsOpen = false;
-        _settings.CurrentSession = SessionCatalog.Find(id)?.Id;
+        var newId = SessionCatalog.Find(id)?.Id;
+        // A run is saved under the session picked when it ends, so switching mid-run moves all of it: ask first.
+        if (newId != _settings.CurrentSession && LiveElapsed >= TimeSpan.FromMinutes(1))
+        {
+            var msg = $"Count this run's {AchievementText.Hours(LiveElapsed.TotalSeconds)} as {SessionCatalog.Find(newId)?.Name ?? "no session"}? The whole run moves there.";
+            if (!await AskInline(msg, "Move run")) return;
+        }
+        _settings.CurrentSession = newId;
         // Remember the session for a saved title, so picking the title picks it again.
         var title = _settings.TaskTitle;
         if (!string.IsNullOrEmpty(title) && IsSaved(title))
@@ -149,6 +158,7 @@ public partial class MainWindow
     /// <summary>"Today" heading and the week chart on the Timer tab.</summary>
     private void RenderToday()
     {
+        _renderedDay = DateTime.Today;
         var today = _history.Sessions.Where(r => r.Start.Date == DateTime.Today).ToList();
         TodaySummary.Text = today.Count == 0
             ? "Nothing tracked yet today."
@@ -174,6 +184,15 @@ public partial class MainWindow
         foreach (var u in _ach.Check(LiveSession, LiveElapsed)) QueueUnlock(u);
         RefreshProgressStrip();
         RefreshNudge();
+
+        // Note the run in progress every 10 s, so a crash or power cut loses at most that much.
+        if (LiveElapsed > TimeSpan.Zero && now - _lastLiveSave >= TimeSpan.FromSeconds(10))
+        {
+            _lastLiveSave = now;
+            _history.SaveLive(_settings.TaskTitle, _settings.CurrentSession, _engine.SessionStart, LiveElapsed);
+        }
+        // Left open past midnight: move "Today" and the week chart on to the new day.
+        if (DateTime.Today != _renderedDay) RenderToday();
     }
 
     private void RefreshNudge()

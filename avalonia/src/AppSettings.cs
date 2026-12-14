@@ -30,22 +30,21 @@ public sealed class AppSettings
 
     private static string FilePath => Path.Combine(Paths.DataDir, "settings.json");
 
+    /// <summary>settings.json exists but couldn't be read: don't overwrite it with defaults this launch.</summary>
+    private bool _readFailed;
+
     public static AppSettings Load()
     {
-        try
-        {
-            if (File.Exists(FilePath))
-                return Normalize(JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings());
-        }
-        catch { /* corrupt or unreadable settings: fall back to defaults */ }
-        return Normalize(new AppSettings());
+        var s = JsonStore.Load<AppSettings>(FilePath, out var failed) ?? new AppSettings();
+        s._readFailed = failed;
+        return Normalize(s);
     }
 
     private static AppSettings Normalize(AppSettings s)
     {
         s.SavedTitles ??= new();
         s.TitleSessions ??= new();
-        if (s.SessionTypes is null || s.SessionTypes.Count == 0) s.SessionTypes = SessionCatalog.Defaults();
+        s.SessionTypes ??= SessionCatalog.Defaults(); // null only on first run; an empty list means the user removed them all
         SessionCatalog.All = s.SessionTypes;
         if (SessionCatalog.Find(s.CurrentSession) is null) s.CurrentSession = null;
         return s;
@@ -53,11 +52,6 @@ public sealed class AppSettings
 
     public void Save()
     {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
-        }
-        catch { /* never crash the timer over a settings write */ }
+        if (!_readFailed) JsonStore.Save(FilePath, this);
     }
 }

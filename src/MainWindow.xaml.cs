@@ -333,6 +333,7 @@ public partial class MainWindow : Window
                 ToolTip = "Remove this saved title",
                 FontSize = 10,
             };
+            System.Windows.Automation.AutomationProperties.SetName(del, "Remove this saved title");
             del.SetResourceReference(ForegroundProperty, "SubTextBrush");
             del.Click += (_, _) => RemoveSavedTitle(title);
             DockPanel.SetDock(del, Dock.Right);
@@ -439,6 +440,9 @@ public partial class MainWindow : Window
 
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    /// <summary>Someone opened the app again while it was already running.</summary>
+    public void BringToFront() => RestoreFromCard();
 
     private void RestoreFromCard()
     {
